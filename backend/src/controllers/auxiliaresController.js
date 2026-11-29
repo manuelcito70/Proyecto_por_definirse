@@ -174,11 +174,14 @@ const update = async (req, res) => {
   const t = await sequelize.transaction();
   try {
     const id_carrera = await getCarreraId(req);
-    const auxiliar = await AuxiliarV4.findByPk(req.params.id, {
+    const auxiliar = await AuxiliarV4.findOne({
+      where: { id_auxiliar: req.params.id },
       include: [
         {
           model: Convocatoria,
           as: 'convocatoria',
+          where: { id_carrera },
+          required: true,
           include: [{ model: Gestion, as: 'gestion' }]
         },
         { model: Materia, as: 'materia' }
@@ -278,7 +281,18 @@ const update = async (req, res) => {
 
 const remove = async (req, res) => {
   try {
-    const auxiliar = await AuxiliarV4.findByPk(req.params.id);
+    const id_carrera = await getCarreraId(req);
+    const auxiliar = await AuxiliarV4.findOne({
+      where: { id_auxiliar: req.params.id },
+      include: [
+        {
+          model: Convocatoria,
+          as: 'convocatoria',
+          where: { id_carrera },
+          required: true
+        }
+      ]
+    });
     if (!auxiliar) return res.status(404).json({ mensaje: 'No encontrado' });
     await auxiliar.destroy();
     return res.json({ mensaje: 'Eliminado exitosamente' });

@@ -165,10 +165,10 @@ const Layout = ({ user, onLogout, children }) => {
           </div>
         </div>
 
-        {/* Sub-Barra de Navegación con Dock Zoom Tabs con scroll horizontal seguro */}
-        <div className="w-full bg-surface-container-lowest border-b border-surface-container shadow-xs relative overflow-hidden">
+        {/* Sub-Barra de Navegación con Dock Zoom Tabs (Solo en tablet/desktop para no estorbar en móviles) */}
+        <div className="hidden md:block w-full bg-surface-container-lowest border-b border-surface-container shadow-xs relative overflow-hidden">
           <div className="max-w-[1440px] w-full mx-auto px-2 sm:px-6 flex items-center justify-between min-w-0">
-            <TopNavDockTabs pendientesCount={pendientesCount} />
+            <TopNavDockTabs pendientesCount={pendientesCount} user={user} />
             <div className="hidden xl:flex items-center gap-2 text-[11px] font-label-code text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded border border-surface-container shrink-0">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
               <span>SED-ICHILO · SRV-01 ONLINE</span>
@@ -226,6 +226,15 @@ const Layout = ({ user, onLogout, children }) => {
           <span className="material-symbols-outlined text-xl">badge</span>
           <span>Auxiliares</span>
         </NavLink>
+        {(user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'director') && (
+          <NavLink 
+            to="/admin" 
+            className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+          >
+            <span className="material-symbols-outlined text-xl">security</span>
+            <span>Admin</span>
+          </NavLink>
+        )}
       </nav>
 
       {/* PIE DE PÁGINA INSTITUCIONAL SOLEMNE UAGRM FINI */}

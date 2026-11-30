@@ -165,7 +165,7 @@ const PanelControl = () => {
   return (
     <div className="flex flex-col w-full">
       {/* 1. ENCABEZADO INSTITUCIONAL DE BIENVENIDA (Folder y Diploma FINI) */}
-      <section className="relative mb-6 sm:mb-space-2xl overflow-hidden rounded-2xl bg-surface-container-lowest p-4 sm:p-space-xl border border-surface-container shadow-[0_8px_30px_rgba(11,37,69,0.06)]">
+      <section className="relative mb-5 sm:mb-space-2xl overflow-hidden rounded-2xl bg-surface-container-lowest p-3.5 sm:p-space-xl border border-surface-container shadow-[0_8px_30px_rgba(11,37,69,0.06)]">
         {/* Franjas geométricas angulares diagonales (Rojo + Azul Marino + Acento Dorado) */}
         <div className="hidden md:block absolute -right-10 top-0 bottom-0 w-80 bg-gradient-to-bl from-[#c1121f] via-[#d90429] to-[#8b0000] pointer-events-none transform skew-x-[-20deg] opacity-95"></div>
         <div className="hidden md:block absolute right-64 top-0 bottom-0 w-8 bg-[#0b2545] pointer-events-none transform skew-x-[-20deg]"></div>
@@ -182,23 +182,23 @@ const PanelControl = () => {
         {/* Borde superior con filete tricolor */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#0b2545] via-[#c5a059] to-[#c1121f]"></div>
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-space-lg">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-space-lg">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-space-xs rounded-full bg-white/90 backdrop-blur-md px-3.5 py-1 text-on-surface-variant font-label-badge text-caption mb-space-sm border border-slate-200/80 shadow-xs">
+            <div className="inline-flex items-center gap-space-xs rounded-full bg-white/90 backdrop-blur-md px-3 py-0.5 text-on-surface-variant font-label-badge text-caption mb-1.5 border border-slate-200/80 shadow-xs">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
               </span>
-              <span className="font-bold text-emerald-800">Sistema en línea</span>
+              <span className="font-bold text-emerald-800 text-[11px] sm:text-xs">Sistema en línea</span>
             </div>
 
-            <div className="flex items-center gap-3 mt-1">
+            <div className="flex items-center gap-2.5 sm:gap-3 mt-0.5">
               <div className="w-1.5 h-10 bg-[#c1121f] rounded-full hidden sm:block"></div>
               <div>
-                <h1 className="font-institutional-serif text-[21px] sm:text-[26px] md:text-[32px] text-[#0b2545] font-bold tracking-tight leading-tight">
+                <h1 className="font-institutional-serif text-[18px] sm:text-[24px] md:text-[30px] text-[#0b2545] font-bold tracking-tight leading-snug">
                   Panel de Control y Archivo Documental
                 </h1>
-                <p className="font-body-md text-[13px] sm:text-body-md text-on-surface-variant mt-1">
+                <p className="font-body-md text-xs sm:text-body-md text-on-surface-variant mt-0.5">
                   Gestión {gestion} · Dirección de Carrera de {getUserCarrera()} — <span className="font-semibold text-[#0b2545]">Facultad Integral del Ichilo</span>
                 </p>
               </div>
@@ -206,7 +206,7 @@ const PanelControl = () => {
           </div>
 
           {/* Quick Action / Date stamp con diseño protocolar */}
-          <div className="flex items-center justify-center sm:justify-start gap-space-md w-full sm:w-auto self-stretch sm:self-auto bg-white/95 backdrop-blur-sm p-2 rounded-xl border border-surface-container shadow-sm">
+          <div className="flex items-center justify-center sm:justify-start gap-2.5 sm:gap-space-md w-full sm:w-auto self-stretch sm:self-auto bg-white/90 backdrop-blur-sm p-1.5 sm:p-2 rounded-xl border border-surface-container shadow-xs mt-1 sm:mt-0">
             <div className="flex flex-col text-right hidden sm:flex px-2">
               <span className="font-label-code text-[10px] text-on-surface-variant uppercase tracking-wider font-semibold">
                 Período Fiscal Activo
@@ -217,7 +217,7 @@ const PanelControl = () => {
             </div>
             <div className="h-10 w-px bg-surface-container hidden sm:block"></div>
             <button
-              className="btn-doc-fold w-full sm:w-auto justify-center"
+              className="btn-doc-fold w-full sm:w-auto justify-center !py-2 !px-4 text-xs sm:text-sm"
               onClick={() => setIsQuickEmitOpen(true)}
               type="button"
             >
@@ -228,9 +228,9 @@ const PanelControl = () => {
         </div>
 
         {/* CINTA DECORATIVA DE DIPLOMA */}
-        <div className="relative w-full my-6 sm:my-space-lg">
-          <div className="h-[3px] w-full bg-gradient-to-r from-[#0b2545] via-[#c5a059] to-[#c1121f] rounded-full opacity-80"></div>
-          <div className="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 bg-surface-container-lowest/95 dark:bg-slate-900/95 backdrop-blur-xs px-3.5 py-0.5 rounded-full border border-[#c5a059]/40 shadow-2xs whitespace-nowrap">
+        <div className="relative w-full my-5 sm:my-space-lg">
+          <div className="h-[2px] sm:h-[3px] w-full bg-gradient-to-r from-[#0b2545] via-[#c5a059] to-[#c1121f] rounded-full opacity-80"></div>
+          <div className="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-3 py-0.5 rounded-full border border-[#c5a059]/40 shadow-2xs whitespace-nowrap">
             <span className="font-label-code text-[9px] uppercase tracking-widest text-[#c5a059] font-bold">
               REGISTRO OFICIAL DE CONTROL
             </span>
@@ -238,7 +238,7 @@ const PanelControl = () => {
         </div>
 
         {/* METRICS TICKER STRIP CON REFINAMIENTO DE DIPLOMA */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-space-md bg-gradient-to-b from-surface-container-low/70 to-surface-container-low/40 rounded-xl p-3 sm:p-space-md border border-surface-container">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-space-md bg-gradient-to-b from-surface-container-low/70 to-surface-container-low/40 rounded-xl p-2.5 sm:p-space-md border border-surface-container">
           {/* Stat 1 */}
           <div
             onClick={() => navigate('/expedidos')}

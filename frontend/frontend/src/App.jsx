@@ -8,6 +8,7 @@ import Expedidos from './components/Expedidos';
 import Actas from './components/Actas';
 import Auxiliares from './components/Auxiliares';
 import Docentes from './components/Docentes';
+import HistorialActividades from './components/HistorialActividades';
 import IntroAnimation from './components/IntroAnimation';
 import VerifyEmail from './components/VerifyEmail';
 import { GestionProvider } from './context/GestionContext';
@@ -64,6 +65,8 @@ function App() {
           <Route path="/actas" element={<Actas />} />
           <Route path="/auxiliares" element={<Auxiliares />} />
           <Route path="/docentes" element={<Docentes />} />
+          <Route path="/admin" element={<HistorialActividades user={user} />} />
+          <Route path="/historial" element={<HistorialActividades user={user} />} />
           <Route path="*" element={<Navigate to="/panel" replace />} />
         </Routes>
       </Layout>

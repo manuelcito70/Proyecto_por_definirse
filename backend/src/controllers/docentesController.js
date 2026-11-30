@@ -23,6 +23,7 @@ const {
   formatDocenteArchivo,
   resolverArchivoDocente
 } = require('../utils/compatibilityHelpers');
+const { logActividad } = require('../utils/auditLogger');
 
 // ── Docentes ──
 
@@ -154,6 +155,13 @@ const create = async (req, res) => {
         { model: Materia, as: 'materias' },
         { model: Gestion, as: 'gestion_ingreso' }
       ]
+    });
+
+    logActividad(req, {
+      modulo: 'DOCENTES',
+      accion: 'REGISTRO',
+      descripcion: `Registró nuevo docente "${createdDocente.nombre}" (CI: ${createdDocente.ci})`,
+      detalles: { id_docente: createdDocente.id_docente, nombre: createdDocente.nombre, ci: createdDocente.ci }
     });
 
     return res.status(201).json(formatDocente(createdDocente));
@@ -437,6 +445,9 @@ const remove = async (req, res) => {
     });
     if (!docente) return res.status(404).json({ mensaje: 'Docente no encontrado' });
 
+    const nombreDocente = docente.nombre;
+    const ciDocente = docente.ci;
+
     // 1. Eliminar vínculos con materias asignadas
     await DocenteMateria.destroy({ where: { id_docente: docente.id_docente } });
 
@@ -460,6 +471,14 @@ const remove = async (req, res) => {
 
     // 3. Eliminar registro del docente
     await docente.destroy();
+
+    logActividad(req, {
+      modulo: 'DOCENTES',
+      accion: 'ELIMINACION',
+      descripcion: `Eliminó docente "${nombreDocente}" (CI: ${ciDocente}) y todo su expediente documental`,
+      detalles: { id_docente: req.params.id, nombre: nombreDocente, ci: ciDocente }
+    });
+
     return res.json({ mensaje: 'Docente y expediente eliminados correctamente' });
   } catch (err) {
     console.error('Error delete docente:', err);

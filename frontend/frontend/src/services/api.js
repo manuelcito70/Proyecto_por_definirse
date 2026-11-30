@@ -365,3 +365,68 @@ export const getNotificaciones = async () => {
   if (!res.ok) throw new Error('Error al obtener notificaciones');
   return res.json();
 };
+
+// ============================================
+// ADMINISTRACIÓN Y AUDITORÍA (HISTORIAL)
+// ============================================
+export const getActividades = async (params = {}) => {
+  const query = new URLSearchParams();
+  if (params.modulo && params.modulo !== 'all') query.append('modulo', params.modulo);
+  if (params.accion && params.accion !== 'all') query.append('accion', params.accion);
+  if (params.busqueda) query.append('busqueda', params.busqueda);
+  if (params.limit) query.append('limit', params.limit);
+  if (params.offset) query.append('offset', params.offset);
+
+  const res = await fetchWithAuth(`/admin/actividades?${query.toString()}`);
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.mensaje || 'Error al obtener historial de actividades');
+  }
+  return res.json();
+};
+
+export const getAdminUsuarios = async () => {
+  const res = await fetchWithAuth('/admin/usuarios');
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.mensaje || 'Error al obtener usuarios');
+  }
+  return res.json();
+};
+
+export const toggleEstadoUsuario = async (id, activo) => {
+  const res = await fetchWithAuth(`/admin/usuarios/${id}/estado`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ activo })
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.mensaje || 'Error al cambiar estado de usuario');
+  }
+  return res.json();
+};
+
+export const cambiarRolUsuario = async (id, id_rol) => {
+  const res = await fetchWithAuth(`/admin/usuarios/${id}/rol`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_rol })
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.mensaje || 'Error al cambiar rol del usuario');
+  }
+  return res.json();
+};
+
+export const eliminarUsuario = async (id) => {
+  const res = await fetchWithAuth(`/admin/usuarios/${id}`, {
+    method: 'DELETE'
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.mensaje || 'Error al eliminar usuario');
+  }
+  return res.json();
+};

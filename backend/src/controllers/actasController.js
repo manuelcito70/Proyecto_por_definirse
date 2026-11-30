@@ -18,6 +18,7 @@ const {
   getFechaHoyBolivia,
   formatActa
 } = require('../utils/compatibilityHelpers');
+const { logActividad } = require('../utils/auditLogger');
 
 const getAll = async (req, res) => {
   try {
@@ -139,6 +140,13 @@ const create = async (req, res) => {
       ]
     });
 
+    logActividad(req, {
+      modulo: 'ACTAS',
+      accion: 'REGISTRO',
+      descripcion: `Registró acta de graduación #${nro_acta} del estudiante "${nombre_estudiante}" (Modalidad: ${modalidad || 'N/A'})`,
+      detalles: { id_documento: docId, nro_acta, nombre_estudiante, modalidad }
+    });
+
     return res.status(201).json(formatActa(createdDoc));
   } catch (err) {
     await t.rollback();
@@ -220,6 +228,13 @@ const update = async (req, res) => {
       ]
     });
 
+    logActividad(req, {
+      modulo: 'ACTAS',
+      accion: 'MODIFICACION',
+      descripcion: `Modificó acta de graduación #${reloaded.nro_correlativo || ''} del estudiante "${reloaded.acta_detalle?.nombre_estudiante || ''}"`,
+      detalles: { id_documento: reloaded.id_documento }
+    });
+
     return res.json(formatActa(reloaded));
   } catch (err) {
     await t.rollback();
@@ -250,6 +265,13 @@ const download = async (req, res) => {
         return res.status(404).json({ mensaje: 'Archivo no existe en disco' });
       }
     }
+    logActividad(req, {
+      modulo: 'ACTAS',
+      accion: 'DESCARGA',
+      descripcion: `Descargó archivo de acta de graduación #${doc.nro_correlativo || ''} (${attachment.nombre_archivo || 'acta.pdf'})`,
+      detalles: { id_documento: doc.id_documento, archivo: attachment.nombre_archivo }
+    });
+
     return res.download(absPath, attachment.nombre_archivo || 'acta.pdf', (err) => {
       if (err && !res.headersSent) {
         console.error('Error enviando archivo en actas download:', err);
@@ -275,6 +297,9 @@ const remove = async (req, res) => {
 
     if (!doc) return res.status(404).json({ mensaje: 'No encontrada' });
 
+    const nroActa = doc.nro_correlativo;
+    const estudiante = doc.acta_detalle?.nombre_estudiante || '';
+
     if (doc.adjuntos && doc.adjuntos.length > 0) {
       for (const adj of doc.adjuntos) {
         if (adj.archivo_path && fs.existsSync(adj.archivo_path)) {
@@ -289,6 +314,14 @@ const remove = async (req, res) => {
     }
 
     await doc.destroy();
+
+    logActividad(req, {
+      modulo: 'ACTAS',
+      accion: 'ELIMINACION',
+      descripcion: `Eliminó acta de graduación #${nroActa} del estudiante "${estudiante}"`,
+      detalles: { id_documento: req.params.id, nro_acta: nroActa, estudiante }
+    });
+
     return res.json({ mensaje: 'Eliminada exitosamente' });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al eliminar' });

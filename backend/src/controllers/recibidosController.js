@@ -18,6 +18,7 @@ const {
   formatRecibido
 } = require('../utils/compatibilityHelpers');
 const { sendAlertaNuevoRecibido } = require('../utils/mailer');
+const { logActividad } = require('../utils/auditLogger');
 
 const VALID_CATEGORIAS = ['carta', 'solicitud', 'informe', 'memorandum', 'otro'];
 
@@ -183,6 +184,13 @@ const create = async (req, res) => {
     sendAlertaNuevoRecibido(createdDoc).catch(e => console.error('Aviso correo:', e.message));
   }
 
+  logActividad(req, {
+    modulo: 'RECIBIDOS',
+    accion: 'REGISTRO',
+    descripcion: `Registró documento recibido #${createdDoc.nro_correlativo || ''} de "${createdDoc.remitente || ''}" - Asunto: "${createdDoc.asunto || ''}"`,
+    detalles: { id_documento: createdDoc.id_documento, nro_correlativo: createdDoc.nro_correlativo }
+  });
+
   return res.status(201).json(formatRecibido(createdDoc));
 };
 
@@ -260,6 +268,13 @@ const update = async (req, res) => {
       sendAlertaNuevoRecibido(reloaded).catch(e => console.error('Aviso correo en update:', e.message));
     }
 
+    logActividad(req, {
+      modulo: 'RECIBIDOS',
+      accion: 'MODIFICACION',
+      descripcion: `Modificó documento recibido #${reloaded.nro_correlativo || ''} de "${reloaded.remitente || ''}" (Estado: ${reloaded.estado})`,
+      detalles: { id_documento: reloaded.id_documento, campos_actualizados: Object.keys(fieldsToUpdate) }
+    });
+
     return res.json(formatRecibido(reloaded));
   } catch (err) {
     // Dato fuera de los valores permitidos (estado, categoría...): error del cliente, no del servidor
@@ -292,6 +307,13 @@ const download = async (req, res) => {
         return res.status(404).json({ mensaje: 'Archivo no existe en disco' });
       }
     }
+    logActividad(req, {
+      modulo: 'RECIBIDOS',
+      accion: 'DESCARGA',
+      descripcion: `Descargó escaneo digital del documento recibido #${doc.nro_correlativo || ''} (${attachment.nombre_archivo || 'recibido.pdf'})`,
+      detalles: { id_documento: doc.id_documento, archivo: attachment.nombre_archivo }
+    });
+
     return res.download(absPath, attachment.nombre_archivo || 'documento.pdf', (err) => {
       if (err && !res.headersSent) {
         console.error('Error enviando archivo en recibidos download:', err);
@@ -314,6 +336,10 @@ const remove = async (req, res) => {
 
     if (!doc) return res.status(404).json({ mensaje: 'No encontrado' });
 
+    const correlativo = doc.nro_correlativo;
+    const remitente = doc.remitente;
+    const asunto = doc.asunto;
+
     if (doc.adjuntos && doc.adjuntos.length > 0) {
       for (const adj of doc.adjuntos) {
         if (adj.archivo_path && fs.existsSync(adj.archivo_path)) {
@@ -324,6 +350,14 @@ const remove = async (req, res) => {
     }
 
     await doc.destroy();
+
+    logActividad(req, {
+      modulo: 'RECIBIDOS',
+      accion: 'ELIMINACION',
+      descripcion: `Eliminó documento recibido #${correlativo || ''} de "${remitente || ''}" - Asunto: "${asunto || ''}"`,
+      detalles: { id_documento: req.params.id, correlativo, remitente, asunto }
+    });
+
     return res.json({ mensaje: 'Eliminado exitosamente' });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al eliminar' });

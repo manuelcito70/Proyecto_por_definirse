@@ -13,6 +13,7 @@ const {
   getGestionByAnio,
   formatAuxiliar
 } = require('../utils/compatibilityHelpers');
+const { logActividad } = require('../utils/auditLogger');
 
 const getAll = async (req, res) => {
   try {
@@ -161,6 +162,13 @@ const create = async (req, res) => {
       ]
     });
 
+    logActividad(req, {
+      modulo: 'AUXILIARES',
+      accion: 'REGISTRO',
+      descripcion: `Registró auxiliar de cátedra "${createdAux.nombre}" para la materia "${createdAux.materia?.nombre || ''}"`,
+      detalles: { id_auxiliar: createdAux.id_auxiliar, nombre: createdAux.nombre, ci: createdAux.ci }
+    });
+
     return res.status(201).json(formatAuxiliar(createdAux));
   } catch (err) {
     await t.rollback();
@@ -294,7 +302,18 @@ const remove = async (req, res) => {
       ]
     });
     if (!auxiliar) return res.status(404).json({ mensaje: 'No encontrado' });
+    const nombreAux = auxiliar.nombre;
+    const ciAux = auxiliar.ci;
+
     await auxiliar.destroy();
+
+    logActividad(req, {
+      modulo: 'AUXILIARES',
+      accion: 'ELIMINACION',
+      descripcion: `Eliminó auxiliar de cátedra "${nombreAux}" (CI: ${ciAux})`,
+      detalles: { id_auxiliar: req.params.id, nombre: nombreAux, ci: ciAux }
+    });
+
     return res.json({ mensaje: 'Eliminado exitosamente' });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al eliminar' });

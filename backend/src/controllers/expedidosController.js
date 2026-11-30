@@ -17,6 +17,7 @@ const {
   getFechaHoyBolivia,
   formatExpedido
 } = require('../utils/compatibilityHelpers');
+const { logActividad } = require('../utils/auditLogger');
 
 const VALID_CATEGORIAS = ['carta', 'solicitud', 'informe', 'memorandum', 'otro'];
 
@@ -208,6 +209,13 @@ const create = async (req, res) => {
     ]
   });
 
+  logActividad(req, {
+    modulo: 'EXPEDIDOS',
+    accion: 'REGISTRO',
+    descripcion: `Registró oficio expedido #${createdDoc.nro_correlativo || ''} para "${createdDoc.destinatario || ''}" - Asunto: "${createdDoc.asunto || ''}"`,
+    detalles: { id_documento: createdDoc.id_documento, nro_correlativo: createdDoc.nro_correlativo }
+  });
+
   return res.status(201).json(formatExpedido(createdDoc));
 };
 
@@ -277,6 +285,13 @@ const update = async (req, res) => {
       ]
     });
 
+    logActividad(req, {
+      modulo: 'EXPEDIDOS',
+      accion: 'MODIFICACION',
+      descripcion: `Modificó oficio expedido #${reloaded.nro_correlativo || ''} para "${reloaded.destinatario || ''}"`,
+      detalles: { id_documento: reloaded.id_documento, campos_actualizados: Object.keys(fieldsToUpdate) }
+    });
+
     return res.json(formatExpedido(reloaded));
   } catch (err) {
     // Dato fuera de los valores permitidos (estado, categoría...): error del cliente, no del servidor
@@ -309,6 +324,13 @@ const download = async (req, res) => {
         return res.status(404).json({ mensaje: 'Archivo no existe en disco' });
       }
     }
+    logActividad(req, {
+      modulo: 'EXPEDIDOS',
+      accion: 'DESCARGA',
+      descripcion: `Descargó archivo de oficio expedido #${doc.nro_correlativo || ''} (${attachment.nombre_archivo || 'documento.pdf'})`,
+      detalles: { id_documento: doc.id_documento, archivo: attachment.nombre_archivo }
+    });
+
     return res.download(absPath, attachment.nombre_archivo || 'documento.pdf', (err) => {
       if (err && !res.headersSent) {
         console.error('Error enviando archivo en expedidos download:', err);
@@ -331,6 +353,10 @@ const remove = async (req, res) => {
 
     if (!doc) return res.status(404).json({ mensaje: 'No encontrado' });
 
+    const correlativo = doc.nro_correlativo;
+    const destinatario = doc.destinatario;
+    const asunto = doc.asunto;
+
     if (doc.adjuntos && doc.adjuntos.length > 0) {
       for (const adj of doc.adjuntos) {
         if (adj.archivo_path && fs.existsSync(adj.archivo_path)) {
@@ -341,6 +367,14 @@ const remove = async (req, res) => {
     }
 
     await doc.destroy();
+
+    logActividad(req, {
+      modulo: 'EXPEDIDOS',
+      accion: 'ELIMINACION',
+      descripcion: `Eliminó oficio expedido #${correlativo || ''} para "${destinatario || ''}" - Asunto: "${asunto || ''}"`,
+      detalles: { id_documento: req.params.id, correlativo, destinatario, asunto }
+    });
+
     return res.json({ mensaje: 'Eliminado exitosamente' });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al eliminar' });

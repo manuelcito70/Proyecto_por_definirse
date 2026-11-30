@@ -47,6 +47,7 @@ app.use('/api/docentes', require('./src/routes/docentesRoutes'));
 app.use('/api/materias', require('./src/routes/materiasRoutes'));
 app.use('/api/convocatorias', require('./src/routes/convocatoriasRoutes'));
 app.use('/api/notificaciones', require('./src/routes/notificacionesRoutes'));
+app.use('/api/admin', require('./src/routes/adminRoutes'));
 
 // Errores de subida de archivos (tamaño máximo, etc.)
 app.use(require('./src/middleware/erroresSubida'));

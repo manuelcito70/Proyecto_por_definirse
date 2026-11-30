@@ -18,6 +18,7 @@ const DocumentType = require('./DocumentType');
 const Document = require('./Document');
 const ActaDetalle = require('./ActaDetalle');
 const DocumentAttachment = require('./DocumentAttachment');
+const HistorialActividad = require('./HistorialActividad');
 
 // Asociaciones Usuarios y Roles
 Usuario.belongsTo(Rol, { foreignKey: 'id_rol', as: 'rol' });
@@ -105,6 +106,13 @@ ActaDetalle.belongsTo(Document, { foreignKey: 'id_documento', as: 'documento' })
 Document.hasMany(DocumentAttachment, { foreignKey: 'id_documento', as: 'adjuntos' });
 DocumentAttachment.belongsTo(Document, { foreignKey: 'id_documento', as: 'documento' });
 
+// Historial de Actividades (Auditoría Integral)
+HistorialActividad.belongsTo(Usuario, { foreignKey: 'id_usuario', as: 'usuario' });
+Usuario.hasMany(HistorialActividad, { foreignKey: 'id_usuario', as: 'actividades' });
+
+HistorialActividad.belongsTo(Carrera, { foreignKey: 'id_carrera', as: 'carrera' });
+Carrera.hasMany(HistorialActividad, { foreignKey: 'id_carrera', as: 'actividades' });
+
 module.exports = {
   sequelize,
   // Modelos V4
@@ -122,5 +130,6 @@ module.exports = {
   DocumentType,
   Document,
   ActaDetalle,
-  DocumentAttachment
+  DocumentAttachment,
+  HistorialActividad
 };

@@ -9,11 +9,13 @@ import './TopNavDockTabs.css';
  * con diseño institucional premium, bordes redondeados tipo píldora de vidrio y alta nitidez.
  * Íconos perfectamente centrados y alineados verticalmente con el texto.
  */
-const TopNavDockTabs = ({ pendientesCount = 0 }) => {
+const TopNavDockTabs = ({ pendientesCount = 0, user }) => {
   const navRef = useRef(null);
   const itemsRef = useRef([]);
   const rafRef = useRef(null);
   const isHoveredRef = useRef(false);
+
+  const isAdmin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'director';
 
   const tabs = [
     {
@@ -46,7 +48,12 @@ const TopNavDockTabs = ({ pendientesCount = 0 }) => {
       to: '/docentes',
       label: 'Docentes',
       icon: 'supervised_user_circle'
-    }
+    },
+    ...(isAdmin ? [{
+      to: '/admin',
+      label: 'Historial y Usuarios',
+      icon: 'security'
+    }] : [])
   ];
 
   // Cálculo de onda de magnificación continua (Física de Dock macOS)

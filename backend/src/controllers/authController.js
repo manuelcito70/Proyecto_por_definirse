@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const { Usuario, Rol, Carrera } = require('../models');
 const { SECRET_KEY } = require('../middleware/auth');
 const { sendEmail } = require('../utils/mailer');
+const { logActividad } = require('../utils/auditLogger');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
@@ -64,6 +65,13 @@ const login = async (req, res) => {
     };
 
     const token = jwt.sign(payload, SECRET_KEY, { expiresIn: '12h' });
+
+    logActividad({ user: { id: user.id_usuario, email: user.email, nombre: user.nombre, rol: roleName, id_carrera: user.id_carrera, carrera_nombre: user.carrera?.nombre }, ip: req.ip }, {
+      modulo: 'SISTEMA',
+      accion: 'LOGIN',
+      descripcion: `Inicio de sesión del usuario "${user.nombre}" (${user.email})`,
+      detalles: { id_usuario: user.id_usuario, rol: roleName }
+    });
 
     return res.json({
       token,
@@ -185,6 +193,13 @@ const register = async (req, res) => {
       ? mensajeBase
       : mensajeBase + ' (Nota: el correo de confirmacion no se pudo enviar. Contacta al administrador.)';
 
+    logActividad({ user: { id: newUser.id_usuario, email: newUser.email, nombre: newUser.nombre, id_carrera: resolvedCarreraId }, ip: req.ip }, {
+      modulo: 'USUARIOS',
+      accion: 'REGISTRO',
+      descripcion: `Registro de nuevo usuario "${newUser.nombre}" (${newUser.email}) - Correo de verificación enviado`,
+      detalles: { id_usuario: newUser.id_usuario }
+    });
+
     return res.status(201).json({
       mensaje: mensajeFinal,
       user: {
@@ -223,6 +238,13 @@ const verifyEmail = async (req, res) => {
     await user.update({
       is_verified: true,
       verification_token: null
+    });
+
+    logActividad({ user: { id: user.id_usuario, email: user.email, nombre: user.nombre, id_carrera: user.id_carrera }, ip: req.ip }, {
+      modulo: 'USUARIOS',
+      accion: 'MODIFICACION',
+      descripcion: `El usuario "${user.nombre}" (${user.email}) verificó satisfactoriamente su correo electrónico`,
+      detalles: { id_usuario: user.id_usuario }
     });
 
     return res.json({

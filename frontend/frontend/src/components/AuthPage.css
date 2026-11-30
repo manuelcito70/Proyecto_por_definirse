@@ -481,67 +481,70 @@
   margin: 0;
 }
 
-/* ===== RESPONSIVE PARA DISPOSITIVOS MÓVILES (CONSERVA TARJETA DUAL Y ANIMACIÓN COMPLETA) ===== */
+/* ===== RESPONSIVE PARA DISPOSITIVOS MÓVILES (ANIMACIÓN VERTICAL ELEGANTE EN CELULARES) ===== */
 @media (max-width: 768px) {
   .auth-page {
-    padding: 12px 8px;
+    padding: 14px 10px;
     background-attachment: scroll;
     justify-content: center;
   }
 
+  /* El contenedor en móvil se vuelve vertical con ancho completo */
   .auth-sliding-container {
     width: 100%;
-    max-width: 620px;
-    min-height: 520px;
-    height: 520px;
-    border-radius: 20px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    max-width: 430px;
+    min-height: 570px;
+    height: min(630px, 94vh);
+    border-radius: 26px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
     margin: auto 0;
+    overflow: hidden;
   }
 
-  /* Los formularios mantienen sus 2 columnas del 50% */
+  /* Los formularios ahora ocupan el 100% del ancho (sin apretarse) */
   .form-container {
-    height: 100%;
+    width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 65% !important;
+    transition: all 0.65s cubic-bezier(0.4, 0, 0.2, 1) !important;
   }
 
   .auth-form {
-    padding: 24px 18px;
-    height: 100%;
-    justify-content: center;
+    padding: 20px 22px !important;
+    height: 100% !important;
+    justify-content: center !important;
   }
 
   .form-brand {
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .brand-logo {
-    max-height: 44px;
+    max-height: 48px;
     margin-bottom: 6px;
   }
 
   .form-brand h2 {
-    font-size: 18px;
+    font-size: 19px;
     letter-spacing: -0.2px;
   }
 
   .brand-subtitle {
-    font-size: 10px;
-    margin-top: 3px;
+    font-size: 11px;
+    margin-top: 2px;
   }
 
+  /* Scroll interno suave para los campos de registro */
   .form-scrollable {
-    max-height: 290px;
+    max-height: 250px;
     overflow-y: auto;
-    padding-right: 4px;
-    margin-bottom: 10px;
+    padding-right: 5px;
+    margin-bottom: 12px;
   }
 
   .form-scrollable::-webkit-scrollbar {
     width: 3.5px !important;
-  }
-
-  .form-scrollable::-webkit-scrollbar-track {
-    background: transparent !important;
   }
 
   .form-scrollable::-webkit-scrollbar-thumb {
@@ -554,7 +557,7 @@
   }
 
   .input-group label {
-    font-size: 11px;
+    font-size: 12px;
     margin-bottom: 4px;
   }
 
@@ -562,74 +565,168 @@
   .auth-form input[type="email"],
   .auth-form input[type="password"],
   .auth-form select {
-    padding: 8px 10px;
-    font-size: 12px;
-    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 13px;
+    border-radius: 10px;
   }
 
   .input-with-icon svg {
-    left: 9px;
-    width: 15px;
-    height: 15px;
+    left: 12px;
+    width: 16px;
+    height: 16px;
   }
 
   .input-with-icon input {
-    padding-left: 30px !important;
+    padding-left: 36px !important;
   }
 
   .forgot-password {
     margin-top: -3px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
 
   .forgot-password a {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .submit-btn {
-    padding: 10px 16px;
-    font-size: 12px;
-    border-radius: 9px;
+    padding: 11px 20px;
+    font-size: 13px;
+    border-radius: 11px;
   }
 
-  /* El panel curvo toggle permanece visible y adaptado */
+  /* ===== ANIMACIÓN VERTICAL DE FORMULARIOS ===== */
+  /* Iniciar sesión (Sign In): ubicado en la parte inferior (top: 35%) */
+  .sign-in {
+    top: 35% !important;
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    pointer-events: all !important;
+    z-index: 2 !important;
+  }
+
+  .auth-sliding-container.active .sign-in {
+    transform: translateY(100%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+  }
+
+  /* Registrarse (Sign Up): ubicado en la parte superior (top: 0) */
+  .sign-up {
+    top: 0 !important;
+    transform: translateY(-100%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+  }
+
+  .auth-sliding-container.active .sign-up {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    pointer-events: all !important;
+    z-index: 5 !important;
+    animation: moveVertical 0.65s ease-in-out !important;
+  }
+
+  @keyframes moveVertical {
+    0%, 49.99% {
+      opacity: 0;
+      z-index: 1;
+    }
+    50%, 100% {
+      opacity: 1;
+      z-index: 5;
+    }
+  }
+
+  /* ===== PANEL DESLIZANTE DE TRANSICIÓN VERTICAL (TOGGLE CONTAINER) ===== */
   .toggle-container {
     display: block !important;
-    border-radius: 85px 0 0 55px;
+    left: 0 !important;
+    width: 100% !important;
+    height: 35% !important;
+    top: 0 !important;
+    border-radius: 0 0 46px 46px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+    transition: all 0.65s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    z-index: 1000 !important;
   }
 
+  /* Al activarse (pasar a registro), el panel desliza VERTICALMENTE hacia abajo */
   .auth-sliding-container.active .toggle-container {
-    border-radius: 0 85px 55px 0;
+    transform: translateY(185.71%) !important;
+    border-radius: 46px 46px 0 0 !important;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .toggle {
+    left: 0 !important;
+    top: -100% !important;
+    width: 100% !important;
+    height: 200% !important;
+    transform: translateY(0) !important;
+    transition: all 0.65s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  .auth-sliding-container.active .toggle {
+    transform: translateY(50%) !important;
   }
 
   .toggle-panel {
-    padding: 0 16px;
+    width: 100% !important;
+    height: 50% !important;
+    left: 0 !important;
+    padding: 0 24px !important;
+    transition: all 0.65s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-sizing: border-box !important;
   }
 
   .toggle-icon-badge {
-    width: 100%;
-    max-height: 80px;
-    margin-bottom: -4px;
+    width: 100% !important;
+    max-height: 58px !important;
+    margin-bottom: 2px !important;
   }
 
   .toggle-panel h1 {
-    font-size: 18px;
-    margin-bottom: 8px;
+    font-size: 18px !important;
+    margin-bottom: 6px !important;
   }
 
   .toggle-panel p {
-    font-size: 11px;
-    line-height: 1.45;
-    margin-bottom: 16px;
-    max-width: 180px;
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+    margin-bottom: 12px !important;
+    max-width: 280px !important;
   }
 
   .toggle-action-btn {
-    font-size: 10.5px;
-    padding: 8px 22px;
-    border-radius: 20px;
-    letter-spacing: 0.5px;
-    border-width: 1.5px;
+    font-size: 11px !important;
+    padding: 8px 26px !important;
+    border-radius: 20px !important;
+    letter-spacing: 0.5px !important;
+    border-width: 1.5px !important;
+  }
+
+  /* Panel izquierdo (Login button) */
+  .toggle-left {
+    top: 0 !important;
+    transform: translateY(-200%) !important;
+  }
+
+  .auth-sliding-container.active .toggle-left {
+    transform: translateY(0) !important;
+  }
+
+  /* Panel derecho (Register button) */
+  .toggle-right {
+    top: 50% !important;
+    right: auto !important;
+    transform: translateY(0) !important;
+  }
+
+  .auth-sliding-container.active .toggle-right {
+    transform: translateY(200%) !important;
   }
 
   .mobile-toggle {
@@ -642,125 +739,39 @@
   }
 }
 
-/* Pantallas móviles muy compactas (< 480px, ej. 360px - 400px como en la captura) */
-@media (max-width: 480px) {
-  .auth-page {
-    padding: 8px 4px;
-  }
-
+/* Pantallas móviles muy estrechas (< 380px) */
+@media (max-width: 380px) {
   .auth-sliding-container {
-    max-width: 100%;
-    min-height: 520px;
-    height: 535px;
-    border-radius: 16px;
+    height: min(610px, 96vh);
   }
 
   .auth-form {
-    padding: 18px 10px;
-  }
-
-  .brand-logo {
-    max-height: 36px;
-    margin-bottom: 4px;
+    padding: 16px 14px !important;
   }
 
   .form-brand h2 {
-    font-size: 15px;
+    font-size: 17px;
   }
 
-  .brand-subtitle {
-    font-size: 8.5px;
+  .brand-logo {
+    max-height: 40px;
   }
 
   .input-group {
     margin-bottom: 8px;
   }
 
-  .input-group label {
-    font-size: 10px;
-    margin-bottom: 2px;
-  }
-
-  .auth-form input[type="text"],
-  .auth-form input[type="email"],
-  .auth-form input[type="password"],
-  .auth-form select {
-    padding: 6px 8px;
-    font-size: 11px;
-    border-radius: 8px;
-  }
-
-  .input-with-icon svg {
-    left: 8px;
-    width: 13px;
-    height: 13px;
-  }
-
-  .input-with-icon input {
-    padding-left: 26px !important;
-  }
-
-  .forgot-password a {
-    font-size: 9.5px;
-  }
-
-  .submit-btn {
-    padding: 8px 12px;
-    font-size: 11px;
-    border-radius: 8px;
-  }
-
-  .form-scrollable {
-    max-height: 275px;
-    overflow-y: auto;
-    padding-right: 4px;
-    margin-bottom: 8px;
-  }
-
-  .form-scrollable::-webkit-scrollbar {
-    width: 3px !important;
-  }
-
-  .form-scrollable::-webkit-scrollbar-track {
-    background: transparent !important;
-  }
-
-  .form-scrollable::-webkit-scrollbar-thumb {
-    background: #cbd5e1 !important;
-    border-radius: 6px !important;
-  }
-
-  .toggle-container {
-    border-radius: 65px 0 0 45px;
-  }
-
-  .auth-sliding-container.active .toggle-container {
-    border-radius: 0 65px 45px 0;
-  }
-
-  .toggle-panel {
-    padding: 0 8px;
-  }
-
-  .toggle-icon-badge {
-    max-height: 60px;
-  }
-
   .toggle-panel h1 {
-    font-size: 14.5px;
-    margin-bottom: 6px;
+    font-size: 16px !important;
   }
 
   .toggle-panel p {
-    font-size: 9.5px;
-    line-height: 1.35;
-    margin-bottom: 12px;
-    max-width: 145px;
+    font-size: 10.5px !important;
+    margin-bottom: 10px !important;
   }
 
   .toggle-action-btn {
-    font-size: 9px;
-    padding: 6px 14px;
+    padding: 7px 20px !important;
   }
 }
 

@@ -15,7 +15,7 @@ const TopNavDockTabs = ({ pendientesCount = 0, user }) => {
   const rafRef = useRef(null);
   const isHoveredRef = useRef(false);
 
-  const isAdmin = user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'director';
+  const isAdmin = user?.rol === 'superadmin' || user?.rol === 'admin';
 
   const tabs = [
     {

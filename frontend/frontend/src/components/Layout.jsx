@@ -226,7 +226,7 @@ const Layout = ({ user, onLogout, children }) => {
           <span className="material-symbols-outlined text-xl">badge</span>
           <span>Auxiliares</span>
         </NavLink>
-        {(user?.rol === 'superadmin' || user?.rol === 'admin' || user?.rol === 'director') && (
+        {(user?.rol === 'superadmin' || user?.rol === 'admin') && (
           <NavLink 
             to="/admin" 
             className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}

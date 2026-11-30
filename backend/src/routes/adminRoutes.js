@@ -4,9 +4,9 @@ const { verifyToken } = require('../middleware/auth');
 const { requireRole } = require('../middleware/roleMiddleware');
 const adminController = require('../controllers/adminController');
 
-// Todas las rutas de administración requieren autenticación y rol administrativo
+// Solo el Administrador principal tiene acceso a esta sección
 router.use(verifyToken);
-router.use(requireRole('superadmin', 'admin', 'director'));
+router.use(requireRole('superadmin', 'admin'));
 
 // Historial de auditoría
 router.get('/actividades', adminController.getActividades);

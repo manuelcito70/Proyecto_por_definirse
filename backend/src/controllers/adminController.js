@@ -11,16 +11,7 @@ const getActividades = async (req, res) => {
 
     const where = {};
 
-    // Si es superadmin o admin puede ver el historial
-    // Si tiene carrera asignada y no es superadmin, puede opcionalmente filtrarse por carrera
-    if (req.user.rol !== 'superadmin' && req.user.id_carrera) {
-      // Permitir ver de su carrera o registros globales
-      where[Op.or] = [
-        { id_carrera: req.user.id_carrera },
-        { id_carrera: null }
-      ];
-    }
-
+    // El Administrador tiene visión global de todas las carreras y actividades
     if (modulo && modulo !== 'all') {
       where.modulo = modulo.toUpperCase();
     }
@@ -73,11 +64,8 @@ const getActividades = async (req, res) => {
  */
 const getUsuarios = async (req, res) => {
   try {
+    // El administrador gestiona a todos los usuarios del sistema
     const where = {};
-    // Si no es superadmin, lista usuarios de su propia carrera
-    if (req.user.rol !== 'superadmin' && req.user.id_carrera) {
-      where.id_carrera = req.user.id_carrera;
-    }
 
     const usuarios = await Usuario.findAll({
       where,

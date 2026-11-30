@@ -113,14 +113,14 @@ const register = async (req, res) => {
       return res.status(400).json({ mensaje: 'El correo electronico ya esta registrado' });
     }
 
-    // Resolver rol
-    let resolvedRolId = id_rol;
-    if (!resolvedRolId) {
-      const targetRol = (rol || cargo || 'director').toLowerCase();
-      const rolRecord = await Rol.findOne({ where: { nombre: targetRol } })
-                     || await Rol.findOne({ where: { nombre: 'director' } });
-      resolvedRolId = rolRecord ? rolRecord.id_rol : null;
+    // Resolver rol: el registro público SIEMPRE asigna rol estándar (docente), nunca admin ni superadmin
+    let targetRol = (rol || cargo || 'docente').toLowerCase();
+    if (targetRol === 'admin' || targetRol === 'superadmin' || targetRol === 'director') {
+      targetRol = 'docente';
     }
+    const rolRecord = await Rol.findOne({ where: { nombre: targetRol } })
+                   || await Rol.findOne({ where: { nombre: 'docente' } });
+    const resolvedRolId = rolRecord ? rolRecord.id_rol : null;
 
     // Resolver carrera
     let resolvedCarreraId = id_carrera;

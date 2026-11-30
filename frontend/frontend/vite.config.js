@@ -1,9 +1,87 @@
+import os from 'node:os'
+import { createRequire } from 'node:module'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+const require = createRequire(import.meta.url)
+
+const VIRTUAL_IFACE_RE = /vmware|vmnet|virtualbox|vbox|vethernet|hyper-v|wsl|docker|loopback|tailscale|zerotier/i
+
+/**
+ * Selecciona la URL de red más probable para dispositivos en la misma LAN/Wi-Fi,
+ * evitando adaptadores virtuales (VMware, Hyper-V, VirtualBox) cuando hay uno real.
+ */
+function pickPrimaryNetworkUrl(networkUrls = []) {
+  if (networkUrls.length <= 1) return networkUrls[0]
+
+  const ipToIface = new Map()
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    for (const addr of addrs || []) {
+      if (addr.family === 'IPv4' && !addr.internal) {
+        ipToIface.set(addr.address, name)
+      }
+    }
+  }
+
+  const scoreUrl = (url) => {
+    try {
+      const host = new URL(url).hostname
+      const iface = ipToIface.get(host) || ''
+      if (VIRTUAL_IFACE_RE.test(iface) || host === '192.168.56.1') return 0
+      if (/wi-?fi|wlan|wireless/i.test(iface)) return 3
+      if (/ethernet|en\d|eth\d/i.test(iface)) return 2
+      return 1
+    } catch {
+      return 0
+    }
+  }
+
+  return [...networkUrls].sort((a, b) => scoreUrl(b) - scoreUrl(a))[0]
+}
+
+/**
+ * Imprime en la terminal el código QR de acceso cada vez que Vite muestra los enlaces.
+ */
+function terminalQrPlugin() {
+  let QRCode = null
+  try {
+    QRCode = require('qrcode')
+  } catch {
+    QRCode = null
+  }
+
+  const attachQrPrinter = (server) => {
+    const originalPrintUrls = server.printUrls.bind(server)
+    server.printUrls = () => {
+      originalPrintUrls()
+      const targetUrl =
+        pickPrimaryNetworkUrl(server.resolvedUrls?.network) ||
+        server.resolvedUrls?.local?.[0]
+      if (!targetUrl) return
+
+      if (!QRCode) {
+        console.log('\n  ⚠️  Instala dependencias ("npm install") para ver el QR en la terminal.\n')
+        return
+      }
+
+      QRCode.toString(targetUrl, { type: 'terminal', small: true }, (err, qr) => {
+        if (err || !qr) return
+        console.log(`\n  📱 QR para abrir en celular (${targetUrl}):`)
+        console.log(qr.split('\n').map((line) => `  ${line}`).join('\n'))
+      })
+    }
+  }
+
+  return {
+    name: 'terminal-qr',
+    configureServer: attachQrPrinter,
+    configurePreviewServer: attachQrPrinter
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), terminalQrPlugin()],
   server: {
     host: '0.0.0.0',
     port: 5173,

@@ -68,14 +68,14 @@ const Layout = ({ user, onLogout, children }) => {
         </div>
 
         {/* Barra Principal Institucional */}
-        <div className="w-full px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 border-b border-white/10 bg-[#07162b] text-on-primary relative overflow-hidden">
+        <div className="w-full px-2 sm:px-6 py-1.5 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2 border-b border-white/10 bg-[#07162b] text-on-primary relative overflow-hidden">
           {/* Cortes geométricos diagonales de prestigio (solo tablet/desktop para no tapar el texto en móvil) */}
           <div className="hidden sm:block absolute right-0 top-0 bottom-0 w-80 bg-gradient-to-l from-[#c1121f]/20 via-transparent to-transparent pointer-events-none transform skew-x-[-24deg] translate-x-20"></div>
           <div className="hidden sm:block absolute right-48 top-0 bottom-0 w-2 bg-[#c5a059]/40 pointer-events-none transform skew-x-[-24deg]"></div>
 
           {/* Logotipos y Membrete */}
-          <div className="flex items-center gap-1.5 sm:gap-3.5 relative z-10 min-w-0">
-            <div className="flex items-center gap-1 sm:gap-2.5 bg-white/5 py-1 px-1 sm:px-2.5 rounded-lg border border-white/10 backdrop-blur-sm shadow-inner shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3.5 relative z-10 min-w-0 flex-1">
+            <div className="flex items-center gap-1 sm:gap-2.5 bg-white/5 py-0.5 sm:py-1 px-1 sm:px-2.5 rounded-lg border border-white/10 backdrop-blur-sm shadow-inner shrink-0">
               <img 
                 alt="Escudo UAGRM" 
                 className="h-6 sm:h-9 w-auto object-contain drop-shadow" 
@@ -91,25 +91,25 @@ const Layout = ({ user, onLogout, children }) => {
               />
             </div>
 
-            <div className="flex flex-col min-w-0 leading-tight">
+            <div className="flex flex-col min-w-0 leading-tight flex-1">
               <div className="flex items-center gap-1 sm:gap-2">
-                <span className="font-institutional-serif text-[12px] sm:text-[17px] font-bold tracking-wider leading-none text-white uppercase drop-shadow-sm truncate">
+                <span className="font-institutional-serif text-[11px] sm:text-[17px] font-bold tracking-wider leading-none text-white uppercase drop-shadow-sm truncate">
                   Dirección de Carrera
                 </span>
                 <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-[#c1121f] to-[#9e0c18] text-white font-label-badge text-[10px] uppercase tracking-wider border border-white/20 shadow-sm shrink-0">
                   Sede Ichilo: Yapacaní
                 </span>
               </div>
-              <span className="font-caption text-[8.5px] sm:text-[11px] tracking-wider uppercase text-[#c5a059] font-semibold mt-0.5 truncate flex items-center gap-1">
+              <span className="font-caption text-[8px] sm:text-[11px] tracking-wider uppercase text-[#c5a059] font-semibold mt-0.5 truncate flex items-center gap-1">
                 <span>{(user?.carrera || 'Ingeniería de Sistemas').toUpperCase()}</span>
                 <span className="text-white/40">•</span>
-                <span className="text-white/80">FINI — UAGRM</span>
+                <span className="text-white/80">FINI</span>
               </span>
             </div>
           </div>
 
           {/* Selector de Gestión y Perfil de Usuario */}
-          <div className="flex items-center gap-2 sm:gap-space-lg relative z-10 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-space-lg relative z-10 shrink-0">
             {/* Gestión Selector con Estilo Protocolar */}
             <div className="hidden sm:flex items-center gap-space-xs bg-gradient-to-r from-[#0d223f] to-[#0a1b33] px-2.5 sm:px-space-md py-1.5 rounded-lg border border-[#c5a059]/30 text-white shadow-sm">
               <span className="material-symbols-outlined text-[#c5a059] text-base">verified</span>
@@ -134,7 +134,7 @@ const Layout = ({ user, onLogout, children }) => {
             </div>
 
             {/* Perfil Oficial */}
-            <div className="flex items-center gap-1.5 sm:gap-space-md pl-1.5 sm:pl-space-md border-l border-white/10">
+            <div className="flex items-center gap-1 sm:gap-space-md pl-1 sm:pl-space-md border-l border-white/10">
               {/* Toggle día/noche */}
               <ThemeToggle isDark={isDark} onToggle={() => setIsDark(!isDark)} />
               {/* Campana de notificaciones: oficios pendientes y alertas */}
@@ -148,14 +148,14 @@ const Layout = ({ user, onLogout, children }) => {
                 </span>
               </div>
               <div className="relative">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-[#c1121f] to-[#8b0000] text-white flex items-center justify-center font-bold text-xs sm:text-sm shadow-inner ring-2 ring-[#c5a059]/60 font-institutional-serif shrink-0">
+                <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-[#c1121f] to-[#8b0000] text-white flex items-center justify-center font-bold text-xs sm:text-sm shadow-inner ring-2 ring-[#c5a059]/60 font-institutional-serif shrink-0">
                   {user?.nombre?.charAt(0) || 'D'}
                 </div>
                 <span className="absolute bottom-0 right-0 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#07162b]"></span>
               </div>
               <button 
                 onClick={onLogout}
-                className="flex items-center justify-center p-1.5 sm:p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors shrink-0" 
+                className="flex items-center justify-center p-1 sm:p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors shrink-0" 
                 title="Cerrar sesión"
                 type="button"
               >
@@ -185,54 +185,58 @@ const Layout = ({ user, onLogout, children }) => {
       </main>
 
       {/* BARRA DE NAVEGACIÓN INFERIOR PARA CELULARES (Mobile Bottom Dock) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#07162b]/95 backdrop-blur-md border-t border-[#c5a059]/30 shadow-[0_-4px_25px_rgba(7,22,43,0.4)] px-2 py-1.5 flex items-center justify-around">
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#07162b]/95 backdrop-blur-md border-t border-[#c5a059]/30 shadow-[0_-4px_25px_rgba(7,22,43,0.4)] px-0.5 py-1 grid ${
+        (user?.rol === 'superadmin' || user?.rol === 'admin') ? 'grid-cols-6' : 'grid-cols-5'
+      } items-center`}>
         <NavLink 
           to="/panel" 
-          className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+          className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-lg text-[9px] font-medium transition-all min-w-0 ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
         >
-          <span className="material-symbols-outlined text-xl">dashboard</span>
-          <span>Panel</span>
+          <span className="material-symbols-outlined text-[19px]">dashboard</span>
+          <span className="truncate w-full text-center leading-tight">Panel</span>
         </NavLink>
         <NavLink 
           to="/expedidos" 
-          className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+          className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-lg text-[9px] font-medium transition-all min-w-0 ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
         >
-          <span className="material-symbols-outlined text-xl">outgoing_mail</span>
-          <span>Expedidos</span>
+          <span className="material-symbols-outlined text-[19px]">outgoing_mail</span>
+          <span className="truncate w-full text-center leading-tight">Expedidos</span>
         </NavLink>
         <NavLink 
           to="/recibidos" 
-          className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all relative ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+          className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-lg text-[9px] font-medium transition-all min-w-0 ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
         >
-          <span className="material-symbols-outlined text-xl">move_to_inbox</span>
-          {pendientesCount > 0 && (
-            <span className="absolute top-0.5 right-1 w-3.5 h-3.5 bg-[#c1121f] text-white rounded-full text-[9px] font-bold flex items-center justify-center ring-1 ring-[#07162b]">
-              {pendientesCount}
-            </span>
-          )}
-          <span>Recibidos</span>
+          <span className="relative inline-flex items-center justify-center">
+            <span className="material-symbols-outlined text-[19px]">move_to_inbox</span>
+            {pendientesCount > 0 && (
+              <span className="absolute -top-1 -right-2 min-w-[13px] h-3.5 px-0.5 bg-[#c1121f] text-white rounded-full text-[8px] font-bold flex items-center justify-center ring-1 ring-[#07162b]">
+                {pendientesCount}
+              </span>
+            )}
+          </span>
+          <span className="truncate w-full text-center leading-tight">Recibidos</span>
         </NavLink>
         <NavLink 
           to="/docentes" 
-          className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+          className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-lg text-[9px] font-medium transition-all min-w-0 ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
         >
-          <span className="material-symbols-outlined text-xl">supervised_user_circle</span>
-          <span>Docentes</span>
+          <span className="material-symbols-outlined text-[19px]">supervised_user_circle</span>
+          <span className="truncate w-full text-center leading-tight">Docentes</span>
         </NavLink>
         <NavLink 
           to="/auxiliares" 
-          className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+          className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-lg text-[9px] font-medium transition-all min-w-0 ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
         >
-          <span className="material-symbols-outlined text-xl">badge</span>
-          <span>Auxiliares</span>
+          <span className="material-symbols-outlined text-[19px]">badge</span>
+          <span className="truncate w-full text-center leading-tight">Auxiliares</span>
         </NavLink>
         {(user?.rol === 'superadmin' || user?.rol === 'admin') && (
           <NavLink 
             to="/admin" 
-            className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium transition-all ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
+            className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-lg text-[9px] font-medium transition-all min-w-0 ${isActive ? 'text-[#c5a059] font-bold' : 'text-slate-400 hover:text-white'}`}
           >
-            <span className="material-symbols-outlined text-xl">security</span>
-            <span>Admin</span>
+            <span className="material-symbols-outlined text-[19px]">security</span>
+            <span className="truncate w-full text-center leading-tight">Admin</span>
           </NavLink>
         )}
       </nav>

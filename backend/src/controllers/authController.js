@@ -8,6 +8,30 @@ const { logActividad } = require('../utils/auditLogger');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
+/**
+ * Obtiene la URL base del Frontend dinámicamente según el dispositivo/navegador que envía la petición.
+ * Esto evita el error de ERR_CONNECTION_REFUSED en celulares que abrían 'localhost:5173' en vez de la IP real.
+ */
+const getFrontendUrl = (req) => {
+  if (req?.headers?.origin) {
+    return req.headers.origin;
+  }
+  if (req?.headers?.referer) {
+    try {
+      const u = new URL(req.headers.referer);
+      return u.origin;
+    } catch (e) {}
+  }
+  if (req?.headers?.host) {
+    const hostIp = req.headers.host.split(':')[0];
+    if (hostIp && hostIp !== 'localhost' && hostIp !== '127.0.0.1') {
+      const proto = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+      return `${proto}://${hostIp}:5173`;
+    }
+  }
+  return FRONTEND_URL;
+};
+
 // ============================================================
 // LOGIN
 // ============================================================
@@ -155,8 +179,9 @@ const register = async (req, res) => {
       verification_token: verificationToken
     });
 
-    // Enviar correo de verificacion
-    const verifyUrl = `${FRONTEND_URL}/verificar-correo?token=${verificationToken}`;
+    // Enviar correo de verificacion con la URL dinamica del dispositivo
+    const frontendBase = getFrontendUrl(req);
+    const verifyUrl = `${frontendBase}/verificar-correo?token=${verificationToken}`;
     const emailResult = await sendEmail({
       to: finalEmail,
       subject: 'Confirma tu cuenta - SIGAD FINI',
@@ -279,7 +304,8 @@ const resendVerification = async (req, res) => {
     const verificationToken = crypto.randomBytes(32).toString('hex');
     await user.update({ verification_token: verificationToken });
 
-    const verifyUrl = `${FRONTEND_URL}/verificar-correo?token=${verificationToken}`;
+    const frontendBase = getFrontendUrl(req);
+    const verifyUrl = `${frontendBase}/verificar-correo?token=${verificationToken}`;
     await sendEmail({
       to: user.email,
       subject: 'Confirma tu cuenta - SIGAD FINI',

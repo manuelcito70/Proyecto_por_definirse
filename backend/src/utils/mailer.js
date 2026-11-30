@@ -2,7 +2,7 @@ const nodemailer = require('nodemailer');
 const cron = require('node-cron');
 const { Op } = require('sequelize');
 const { Document, DocumentType, Carrera, Gestion } = require('../models');
-const { getDocumentTypeId } = require('./compatibilityHelpers');
+const { getDocumentTypeId, getFechaHoyBolivia } = require('./compatibilityHelpers');
 
 // Variables de entorno
 const {
@@ -89,7 +89,7 @@ async function sendAlertaNuevoRecibido(doc) {
     const nro = doc.correlativo || doc.nro_documento || 'S/N';
     const asunto = doc.asunto || 'Sin asunto';
     const remitente = doc.remitente || 'No especificado';
-    const fecha = doc.fecha || new Date().toISOString().split('T')[0];
+    const fecha = doc.fecha || getFechaHoyBolivia();
 
     const subject = `[SIGAD - URGENTE] Nuevo Recibido Nº ${nro} requiere respuesta`;
     const html = `
@@ -161,7 +161,7 @@ function iniciarCronAlertas() {
       const ahora = new Date();
       const limiteDias = alertaDiasConfig;
       const fechaLimite = new Date(ahora.getTime() - limiteDias * 24 * 60 * 60 * 1000);
-      const fechaLimiteStr = fechaLimite.toISOString().split('T')[0];
+      const fechaLimiteStr = getFechaHoyBolivia(fechaLimite);
 
       const idTipoRecibido = await getDocumentTypeId('Oficio recibido');
       const idTipoExpedido = await getDocumentTypeId('Oficio expedido');

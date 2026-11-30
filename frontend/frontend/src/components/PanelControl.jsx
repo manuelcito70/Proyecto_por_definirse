@@ -13,6 +13,7 @@ import {
 import EmptyState from './EmptyState';
 import SuccessModal from './SuccessModal';
 import { getUserCarrera } from '../utils/carreraHelper';
+import { getFechaHoyBolivia } from '../utils/fechaBolivia';
 
 const PanelControl = () => {
   const { gestion } = useGestion();
@@ -41,7 +42,7 @@ const PanelControl = () => {
   const [quickForm, setQuickForm] = useState({
     destinatario: '',
     asunto: '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getFechaHoyBolivia(),
     clasificacion: 'Nota Interna'
   });
   const [submitting, setSubmitting] = useState(false);

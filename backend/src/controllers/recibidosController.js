@@ -14,6 +14,7 @@ const {
   getCarreraId,
   getGestionByAnio,
   getDocumentTypeId,
+  getFechaHoyBolivia,
   formatRecibido
 } = require('../utils/compatibilityHelpers');
 const { sendAlertaNuevoRecibido } = require('../utils/mailer');
@@ -119,8 +120,8 @@ const create = async (req, res) => {
         id_carrera,
         nro_documento,
         correlativo,
-        fecha: fecha || new Date().toISOString().split('T')[0],
-        fecha_recepcion: fecha || new Date().toISOString().split('T')[0],
+        fecha: fecha || getFechaHoyBolivia(),
+        fecha_recepcion: fecha || getFechaHoyBolivia(),
         remitente: remitente || '',
         destinatario: 'Dirección de Carrera FINI',
         asunto: asunto || '',

@@ -246,10 +246,22 @@ function formatDocenteArchivo(doc) {
   };
 }
 
+// Fecha YYYY-MM-DD según la hora oficial de Bolivia (America/La_Paz, UTC-4)
+function getFechaHoyBolivia(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/La_Paz',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(d);
+}
+
 module.exports = {
   getCarreraId,
   getGestionByAnio,
   getDocumentTypeId,
+  getFechaHoyBolivia,
   DOCENTE_TIPO_V4_TO_LEGACY,
   DOCENTE_TIPO_LEGACY_TO_V4,
   formatExpedido,

@@ -15,6 +15,7 @@ const {
   getCarreraId,
   getGestionByAnio,
   getDocumentTypeId,
+  getFechaHoyBolivia,
   formatActa
 } = require('../utils/compatibilityHelpers');
 
@@ -98,7 +99,7 @@ const create = async (req, res) => {
       id_carrera,
       nro_documento: String(nro_acta || '').trim(),
       correlativo: null,
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: getFechaHoyBolivia(),
       remitente: 'Comisión Evaluadora / CPD',
       destinatario: 'Dirección de Carrera FINI',
       asunto: `Acta de Graduación: ${nombre_estudiante}`,

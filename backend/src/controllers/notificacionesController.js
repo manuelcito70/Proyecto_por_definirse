@@ -1,6 +1,6 @@
 const { Op } = require('sequelize');
 const { Document, DocumentType, Gestion } = require('../models');
-const { getCarreraId, getDocumentTypeId } = require('../utils/compatibilityHelpers');
+const { getCarreraId, getDocumentTypeId, getFechaHoyBolivia } = require('../utils/compatibilityHelpers');
 
 const getNotificaciones = async (req, res) => {
   try {
@@ -114,7 +114,7 @@ const getNotificaciones = async (req, res) => {
           gestion: doc.gestion ? doc.gestion.anio : new Date().getFullYear(),
           asunto: doc.asunto,
           origen: esRecibido ? (doc.remitente || 'Remitente') : (doc.destinatario || 'Destinatario'),
-          fecha_referencia: doc.updatedAt ? new Date(doc.updatedAt).toISOString().split('T')[0] : doc.fecha,
+          fecha_referencia: doc.updatedAt ? getFechaHoyBolivia(doc.updatedAt) : doc.fecha,
           dias_transcurridos: dias,
           nivel: esUrgente ? 'urgente' : 'aviso',
           mensaje: `Trámite en curso sin actualizaciones desde hace ${dias} día(s).`,

@@ -10,6 +10,7 @@ import {
 } from '../services/api';
 import EmptyState from './EmptyState';
 import DeleteButton from './DeleteButton';
+import { getFechaHoyBolivia } from '../utils/fechaBolivia';
 import LoadingState from './LoadingState';
 import SuccessModal from './SuccessModal';
 import FileDropzone from './FileDropzone';
@@ -38,7 +39,7 @@ const Expedidos = () => {
     asunto: '',
     descripcion: '',
     categoria: 'otro',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getFechaHoyBolivia(),
     estado: 'completado',
     archivo: null
   });
@@ -82,7 +83,7 @@ const Expedidos = () => {
       asunto: '',
       descripcion: '',
       categoria: 'otro',
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: getFechaHoyBolivia(),
       estado: 'completado',
       archivo: null
     });
@@ -96,7 +97,7 @@ const Expedidos = () => {
       asunto: doc.asunto || '',
       descripcion: doc.descripcion || '',
       categoria: doc.categoria || 'otro',
-      fecha: doc.fecha || new Date().toISOString().split('T')[0],
+      fecha: doc.fecha || getFechaHoyBolivia(),
       estado: doc.estado || 'completado',
       nro_oficio: doc.nro_oficio,
       archivo: null

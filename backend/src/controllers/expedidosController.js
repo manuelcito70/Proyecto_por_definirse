@@ -14,6 +14,7 @@ const {
   getCarreraId,
   getGestionByAnio,
   getDocumentTypeId,
+  getFechaHoyBolivia,
   formatExpedido
 } = require('../utils/compatibilityHelpers');
 
@@ -149,7 +150,7 @@ const create = async (req, res) => {
         id_carrera,
         nro_documento,
         correlativo,
-        fecha: fecha || new Date().toISOString().split('T')[0],
+        fecha: fecha || getFechaHoyBolivia(),
         remitente: 'Dirección de Carrera FINI',
         destinatario: destinatario || '',
         asunto: asunto || '',

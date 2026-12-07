@@ -1,9 +1,13 @@
+import fs from 'node:fs'
 import os from 'node:os'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const require = createRequire(import.meta.url)
+// Normaliza junctions/symlinks en Windows (ej. Desktop\cosas -> D:\cosas) para que `vite build` no sobrescriba index.html
+const projectRoot = fs.realpathSync(fileURLToPath(new URL('.', import.meta.url)))
 
 const VIRTUAL_IFACE_RE = /vmware|vmnet|virtualbox|vbox|vethernet|hyper-v|wsl|docker|loopback|tailscale|zerotier/i
 
@@ -12,8 +16,6 @@ const VIRTUAL_IFACE_RE = /vmware|vmnet|virtualbox|vbox|vethernet|hyper-v|wsl|doc
  * evitando adaptadores virtuales (VMware, Hyper-V, VirtualBox) cuando hay uno real.
  */
 function pickPrimaryNetworkUrl(networkUrls = []) {
-  if (networkUrls.length <= 1) return networkUrls[0]
-
   const ipToIface = new Map()
   for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
     for (const addr of addrs || []) {
@@ -36,7 +38,15 @@ function pickPrimaryNetworkUrl(networkUrls = []) {
     }
   }
 
-  return [...networkUrls].sort((a, b) => scoreUrl(b) - scoreUrl(a))[0]
+  const bestUrl = [...networkUrls].sort((a, b) => scoreUrl(b) - scoreUrl(a))[0]
+  if (!bestUrl) return null
+  let ifaceName = 'Red'
+  try {
+    ifaceName = ipToIface.get(new URL(bestUrl).hostname) || 'Red'
+  } catch {
+    ifaceName = 'Red'
+  }
+  return { url: bestUrl, iface: ifaceName }
 }
 
 /**
@@ -54,9 +64,8 @@ function terminalQrPlugin() {
     const originalPrintUrls = server.printUrls.bind(server)
     server.printUrls = () => {
       originalPrintUrls()
-      const targetUrl =
-        pickPrimaryNetworkUrl(server.resolvedUrls?.network) ||
-        server.resolvedUrls?.local?.[0]
+      const primary = pickPrimaryNetworkUrl(server.resolvedUrls?.network)
+      const targetUrl = primary?.url || server.resolvedUrls?.local?.[0]
       if (!targetUrl) return
 
       if (!QRCode) {
@@ -66,7 +75,8 @@ function terminalQrPlugin() {
 
       QRCode.toString(targetUrl, { type: 'terminal', small: true }, (err, qr) => {
         if (err || !qr) return
-        console.log(`\n  📱 QR para abrir en celular (${targetUrl}):`)
+        const etiqueta = primary ? `${primary.iface}` : 'Local'
+        console.log(`\n  📱 QR ${etiqueta} para abrir en celular (${targetUrl}):`)
         console.log(qr.split('\n').map((line) => `  ${line}`).join('\n'))
       })
     }
@@ -81,6 +91,7 @@ function terminalQrPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  root: projectRoot,
   plugins: [react(), terminalQrPlugin()],
   server: {
     host: '0.0.0.0',

@@ -98,6 +98,10 @@ DocenteV4.hasMany(Document, { foreignKey: 'id_docente', as: 'documentos' });
 Document.belongsTo(Usuario, { foreignKey: 'created_by', as: 'creador' });
 Usuario.hasMany(Document, { foreignKey: 'created_by', as: 'documentos' });
 
+// Respuesta a documento recibido (Expedido -> Recibido)
+Document.belongsTo(Document, { foreignKey: 'id_documento_respuesta', as: 'documento_responde', onDelete: 'SET NULL' });
+Document.hasMany(Document, { foreignKey: 'id_documento_respuesta', as: 'respuestas_expedidas', onDelete: 'SET NULL' });
+
 // Actas Detalles (1 a 1 con Document)
 Document.hasOne(ActaDetalle, { foreignKey: 'id_documento', as: 'acta_detalle' });
 ActaDetalle.belongsTo(Document, { foreignKey: 'id_documento', as: 'documento' });

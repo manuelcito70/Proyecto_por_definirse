@@ -61,7 +61,7 @@ const Document = sequelize.define('Document', {
     type: DataTypes.STRING(50),
     defaultValue: 'pendiente',
     validate: {
-      isIn: [['pendiente', 'en_curso', 'completado', 'archivado']]
+      isIn: [['pendiente', 'en_curso', 'completado', 'archivado', 'rechazado']]
     }
   },
   requiere_respuesta: {
@@ -86,6 +86,16 @@ const Document = sequelize.define('Document', {
   id_docente: {
     type: DataTypes.UUID,
     allowNull: true
+  },
+  id_documento_respuesta: {
+    type: DataTypes.UUID,
+    allowNull: true,
+    comment: 'ID del documento recibido al que responde este oficio expedido'
+  },
+  contenido_html: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    comment: 'Borrador editable tipo Word del contenido del oficio'
   },
   created_by: {
     type: DataTypes.UUID,

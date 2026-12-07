@@ -62,6 +62,7 @@ const DOCENTE_TIPO_LEGACY_TO_V4 = {
 // Formateador de Expedidos (Documento -> JSON Contrato de API)
 function formatExpedido(doc) {
   const adjunto = doc.adjuntos && doc.adjuntos.length > 0 ? doc.adjuntos[0] : null;
+  const responde = doc.documento_responde;
   return {
     id: doc.id_documento,
     nro_oficio: doc.correlativo || (doc.nro_documento && !isNaN(doc.nro_documento) ? parseInt(doc.nro_documento, 10) : doc.nro_documento),
@@ -73,6 +74,17 @@ function formatExpedido(doc) {
     categoria: doc.categoria || 'otro',
     estado: doc.estado || 'pendiente',
     requiere_respuesta: doc.requiere_respuesta || false,
+    id_documento_respuesta: doc.id_documento_respuesta || null,
+    documento_responde: responde ? {
+      id: responde.id_documento,
+      nro_recibido: responde.correlativo || (responde.nro_documento && !isNaN(responde.nro_documento) ? parseInt(responde.nro_documento, 10) : responde.nro_documento),
+      gestion: responde.gestion ? responde.gestion.anio : (responde.fecha ? new Date(responde.fecha).getFullYear() : null),
+      remitente: responde.remitente || '',
+      asunto: responde.asunto || '',
+      fecha: responde.fecha || null,
+      estado: responde.estado || 'pendiente'
+    } : null,
+    contenido_html: doc.contenido_html || null,
     archivo_path: adjunto ? adjunto.archivo_path : null,
     nombre_archivo: adjunto ? adjunto.nombre_archivo : null,
     createdAt: doc.createdAt,

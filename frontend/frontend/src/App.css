@@ -475,6 +475,49 @@
   color: #e2e8f0 !important;
 }
 
+/* Editor Oficial Tipo Word: escritorio oscuro en modo noche y hoja siempre blanca */
+.dark .word-paper-desk {
+  background-color: rgba(15, 23, 42, 0.88) !important;
+}
+.word-paper-sheet,
+.dark .word-paper-sheet {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+  border-color: #cbd5e1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.word-paper-sheet input,
+.dark .word-paper-sheet input {
+  background-color: transparent !important;
+  color: #111111 !important;
+  border-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.word-paper-sheet input::placeholder,
+.dark .word-paper-sheet input::placeholder {
+  color: #94a3b8 !important;
+}
+.word-paper-sheet input:hover,
+.dark .word-paper-sheet input:hover {
+  border-color: #cbd5e1 !important;
+}
+.word-paper-sheet input:focus,
+.dark .word-paper-sheet input:focus {
+  border-color: #0b2545 !important;
+  background-color: rgba(239, 246, 255, 0.45) !important;
+}
+.word-paper-sheet [contenteditable],
+.dark .word-paper-sheet [contenteditable] {
+  color: #111111 !important;
+  background-color: transparent !important;
+}
+.word-paper-sheet [contenteditable]:focus,
+.dark .word-paper-sheet [contenteditable]:focus {
+  background-color: rgba(239, 246, 255, 0.35) !important;
+}
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
   .app-content {

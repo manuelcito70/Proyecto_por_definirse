@@ -20,11 +20,46 @@ const {
 const { logActividad } = require('../utils/auditLogger');
 
 const VALID_CATEGORIAS = ['carta', 'solicitud', 'informe', 'memorandum', 'otro'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function sanitizeCategoria(cat) {
   if (!cat) return 'otro';
   const c = String(cat).toLowerCase().trim();
   return VALID_CATEGORIAS.includes(c) ? c : 'otro';
+}
+
+function buildExpedidoIncludes(gestionInclude = { model: Gestion, as: 'gestion' }) {
+  return [
+    gestionInclude,
+    { model: DocumentAttachment, as: 'adjuntos' },
+    {
+      model: Document,
+      as: 'documento_responde',
+      attributes: ['id_documento', 'correlativo', 'nro_documento', 'remitente', 'asunto', 'fecha', 'estado'],
+      include: [{ model: Gestion, as: 'gestion', attributes: ['anio'] }]
+    }
+  ];
+}
+
+async function resolveDocumentoRespuestaId(rawId, id_carrera, transaction) {
+  if (rawId === undefined) return undefined;
+  const trimmed = String(rawId || '').trim();
+  if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return null;
+  if (!UUID_RE.test(trimmed)) {
+    const err = new Error('El identificador del documento recibido de respuesta no es válido.');
+    err.statusCode = 400;
+    throw err;
+  }
+  const target = await Document.findOne({
+    where: { id_documento: trimmed, id_carrera },
+    transaction
+  });
+  if (!target) {
+    const err = new Error('El documento recibido seleccionado no existe o pertenece a otra carrera.');
+    err.statusCode = 404;
+    throw err;
+  }
+  return target.id_documento;
 }
 
 const getAll = async (req, res) => {
@@ -61,10 +96,7 @@ const getAll = async (req, res) => {
 
     const docs = await Document.findAll({
       where,
-      include: [
-        gestionInclude,
-        { model: DocumentAttachment, as: 'adjuntos' }
-      ],
+      include: buildExpedidoIncludes(gestionInclude),
       order: [
         [{ model: Gestion, as: 'gestion' }, 'anio', 'DESC'],
         ['correlativo', 'DESC']
@@ -111,7 +143,18 @@ const getNextNumber = async (req, res) => {
 const create = async (req, res) => {
   const id_carrera = await getCarreraId(req);
   const id_tipo_documento = await getDocumentTypeId('Oficio expedido');
-  const { destinatario, asunto, descripcion, estado, requiere_respuesta, fecha, categoria } = req.body;
+  const {
+    destinatario,
+    asunto,
+    descripcion,
+    estado,
+    requiere_respuesta,
+    fecha,
+    categoria,
+    id_documento_respuesta,
+    contenido_html,
+    marcar_recibido_completado
+  } = req.body;
   const anio = req.body.gestion ? parseInt(req.body.gestion, 10) : (fecha ? new Date(fecha).getFullYear() : new Date().getFullYear());
   const catSanitized = sanitizeCategoria(categoria);
 
@@ -127,6 +170,7 @@ const create = async (req, res) => {
     const t = await sequelize.transaction();
     try {
       const gestion = await getGestionByAnio(anio, t);
+      const resolvedRespuestaId = await resolveDocumentoRespuestaId(id_documento_respuesta, id_carrera, t);
 
       // Calcular correlativo dentro de la transacción
       const last = await Document.findOne({
@@ -143,6 +187,7 @@ const create = async (req, res) => {
 
       const correlativo = last && last.correlativo ? last.correlativo + 1 : 1;
       const nro_documento = String(correlativo);
+      const finalEstado = estado || 'pendiente';
 
       expedidoDoc = await Document.create({
         id_documento: uuidv4(),
@@ -157,10 +202,19 @@ const create = async (req, res) => {
         asunto: asunto || '',
         descripcion: descripcion || null,
         categoria: catSanitized,
-        estado: estado || 'pendiente',
+        estado: finalEstado,
         requiere_respuesta: requiere_respuesta === 'true' || requiere_respuesta === true,
+        id_documento_respuesta: resolvedRespuestaId || null,
+        contenido_html: contenido_html || null,
         created_by: req.user?.id || null
       }, { transaction: t });
+
+      if (resolvedRespuestaId && finalEstado === 'completado' && (marcar_recibido_completado === 'true' || marcar_recibido_completado === true)) {
+        await Document.update(
+          { estado: 'completado' },
+          { where: { id_documento: resolvedRespuestaId, id_carrera }, transaction: t }
+        );
+      }
 
       if (req.file) {
         let finalFilePath = req.file.path;
@@ -193,6 +247,7 @@ const create = async (req, res) => {
       break;
     } catch (err) {
       await t.rollback();
+      if (err.statusCode) return res.status(err.statusCode).json({ mensaje: err.message });
       if (esErrorDeValidacion(err)) return responderValidacion(res, err);
       if (attempts >= 3) {
         console.error('Error create expedido tras reintentos:', err);
@@ -203,10 +258,7 @@ const create = async (req, res) => {
 
   // Recargar con asociaciones para el formato final
   const createdDoc = await Document.findByPk(expedidoDoc.id_documento, {
-    include: [
-      { model: Gestion, as: 'gestion' },
-      { model: DocumentAttachment, as: 'adjuntos' }
-    ]
+    include: buildExpedidoIncludes()
   });
 
   logActividad(req, {
@@ -244,6 +296,10 @@ const update = async (req, res) => {
       fieldsToUpdate.requiere_respuesta = req.body.requiere_respuesta === 'true' || req.body.requiere_respuesta === true;
     }
     if (req.body.fecha !== undefined) fieldsToUpdate.fecha = req.body.fecha;
+    if (req.body.contenido_html !== undefined) fieldsToUpdate.contenido_html = req.body.contenido_html;
+    if (req.body.id_documento_respuesta !== undefined) {
+      fieldsToUpdate.id_documento_respuesta = await resolveDocumentoRespuestaId(req.body.id_documento_respuesta, id_carrera);
+    }
     if (req.body.gestion) {
       const g = await getGestionByAnio(req.body.gestion);
       fieldsToUpdate.id_gestion = g.id_gestion;
@@ -278,11 +334,23 @@ const update = async (req, res) => {
 
     await doc.update(fieldsToUpdate);
 
+    const finalRespuestaId = fieldsToUpdate.id_documento_respuesta !== undefined
+      ? fieldsToUpdate.id_documento_respuesta
+      : doc.id_documento_respuesta;
+    const finalEstado = fieldsToUpdate.estado !== undefined ? fieldsToUpdate.estado : doc.estado;
+    if (
+      finalRespuestaId &&
+      finalEstado === 'completado' &&
+      (req.body.marcar_recibido_completado === 'true' || req.body.marcar_recibido_completado === true)
+    ) {
+      await Document.update(
+        { estado: 'completado' },
+        { where: { id_documento: finalRespuestaId, id_carrera } }
+      );
+    }
+
     const reloaded = await Document.findByPk(doc.id_documento, {
-      include: [
-        { model: Gestion, as: 'gestion' },
-        { model: DocumentAttachment, as: 'adjuntos' }
-      ]
+      include: buildExpedidoIncludes()
     });
 
     logActividad(req, {
@@ -294,6 +362,7 @@ const update = async (req, res) => {
 
     return res.json(formatExpedido(reloaded));
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ mensaje: err.message });
     // Dato fuera de los valores permitidos (estado, categoría...): error del cliente, no del servidor
     if (esErrorDeValidacion(err)) return responderValidacion(res, err);
     console.error('Error update expedido:', err);

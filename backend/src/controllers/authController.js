@@ -1,3 +1,4 @@
+const os = require('os');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { Op } = require('sequelize');
@@ -7,29 +8,77 @@ const { sendEmail } = require('../utils/mailer');
 const { logActividad } = require('../utils/auditLogger');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+const VIRTUAL_IFACE_RE = /vmware|vmnet|virtualbox|vbox|vethernet|hyper-v|wsl|docker|loopback|tailscale|zerotier/i;
+
+/**
+ * Obtiene la IP IPv4 real de Wi-Fi / Ethernet de esta PC para que los enlaces
+ * funcionen al abrir el correo desde el celular en la misma red.
+ */
+const getLanWifiIp = () => {
+  const candidates = [];
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    for (const addr of addrs || []) {
+      if (addr.family !== 'IPv4' || addr.internal) continue;
+      let score = 1;
+      if (VIRTUAL_IFACE_RE.test(name) || addr.address === '192.168.56.1') score = 0;
+      else if (/wi-?fi|wlan|wireless/i.test(name)) score = 3;
+      else if (/ethernet|en\d|eth\d/i.test(name)) score = 2;
+      candidates.push({ address: addr.address, score });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0]?.score > 0 ? candidates[0].address : null;
+};
+
+const isLocalOrVirtualHost = (hostname) => {
+  if (!hostname) return true;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '192.168.56.1') return true;
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    if (!VIRTUAL_IFACE_RE.test(name)) continue;
+    if ((addrs || []).some((a) => a.address === hostname)) return true;
+  }
+  return false;
+};
 
 /**
  * Obtiene la URL base del Frontend dinámicamente según el dispositivo/navegador que envía la petición.
- * Esto evita el error de ERR_CONNECTION_REFUSED en celulares que abrían 'localhost:5173' en vez de la IP real.
+ * Si la petición viene desde localhost o una IP virtual (ej. vEthernet/VMware), la reemplaza por la IP Wi-Fi real
+ * para que el enlace de verificación abra también desde celulares en la misma red.
  */
 const getFrontendUrl = (req) => {
+  const wifiIp = getLanWifiIp();
+  const resolveOrigin = (rawOrigin) => {
+    try {
+      const u = new URL(rawOrigin);
+      if (wifiIp && isLocalOrVirtualHost(u.hostname)) {
+        const port = u.port || '5173';
+        return `${u.protocol}//${wifiIp}:${port}`;
+      }
+      return u.origin;
+    } catch {
+      return null;
+    }
+  };
+
   if (req?.headers?.origin) {
-    return req.headers.origin;
+    const resolved = resolveOrigin(req.headers.origin);
+    if (resolved) return resolved;
   }
   if (req?.headers?.referer) {
-    try {
-      const u = new URL(req.headers.referer);
-      return u.origin;
-    } catch (e) {}
+    const resolved = resolveOrigin(req.headers.referer);
+    if (resolved) return resolved;
   }
   if (req?.headers?.host) {
     const hostIp = req.headers.host.split(':')[0];
-    if (hostIp && hostIp !== 'localhost' && hostIp !== '127.0.0.1') {
-      const proto = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    const proto = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    if (wifiIp && isLocalOrVirtualHost(hostIp)) {
+      return `${proto}://${wifiIp}:5173`;
+    }
+    if (hostIp) {
       return `${proto}://${hostIp}:5173`;
     }
   }
-  return FRONTEND_URL;
+  return wifiIp ? `http://${wifiIp}:5173` : FRONTEND_URL;
 };
 
 // ============================================================

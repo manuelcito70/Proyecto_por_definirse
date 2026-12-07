@@ -6,7 +6,8 @@ import {
   createExpedido, 
   updateExpedido, 
   deleteExpedido, 
-  downloadFile 
+  downloadFile,
+  getRecibidos
 } from '../services/api';
 import EmptyState from './EmptyState';
 import DeleteButton from './DeleteButton';
@@ -14,6 +15,7 @@ import { getFechaHoyBolivia } from '../utils/fechaBolivia';
 import LoadingState from './LoadingState';
 import SuccessModal from './SuccessModal';
 import FileDropzone from './FileDropzone';
+import EditorOficioModal from './EditorOficioModal';
 import { getUserCarrera } from '../utils/carreraHelper';
 
 const Expedidos = () => {
@@ -34,6 +36,9 @@ const Expedidos = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [recibidosDisponibles, setRecibidosDisponibles] = useState([]);
+  const [editorDoc, setEditorDoc] = useState(null);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [formData, setFormData] = useState({
     destinatario: '',
     asunto: '',
@@ -41,6 +46,9 @@ const Expedidos = () => {
     categoria: 'otro',
     fecha: getFechaHoyBolivia(),
     estado: 'completado',
+    id_documento_respuesta: '',
+    marcar_recibido_completado: true,
+    contenido_html: '',
     archivo: null
   });
 
@@ -76,6 +84,23 @@ const Expedidos = () => {
     fetchData();
   };
 
+  const loadRecibidosParaRespuesta = async (extraDoc = null) => {
+    try {
+      const list = await getRecibidos({ gestion });
+      const arr = Array.isArray(list) ? [...list] : [];
+      if (extraDoc && !arr.some((r) => r.id === extraDoc.id)) {
+        arr.unshift(extraDoc);
+      }
+      arr.sort((a, b) => {
+        const score = (e) => (e === 'pendiente' ? 0 : e === 'en_curso' ? 1 : 2);
+        return score(a.estado) - score(b.estado);
+      });
+      setRecibidosDisponibles(arr);
+    } catch {
+      setRecibidosDisponibles(extraDoc ? [extraDoc] : []);
+    }
+  };
+
   const handleOpenCreateModal = () => {
     setEditingId(null);
     setFormData({
@@ -85,9 +110,13 @@ const Expedidos = () => {
       categoria: 'otro',
       fecha: getFechaHoyBolivia(),
       estado: 'completado',
+      id_documento_respuesta: '',
+      marcar_recibido_completado: true,
+      contenido_html: '',
       archivo: null
     });
     setIsModalOpen(true);
+    loadRecibidosParaRespuesta();
   };
 
   const handleOpenEditModal = (doc) => {
@@ -100,9 +129,64 @@ const Expedidos = () => {
       fecha: doc.fecha || getFechaHoyBolivia(),
       estado: doc.estado || 'completado',
       nro_oficio: doc.nro_oficio,
+      id_documento_respuesta: doc.id_documento_respuesta || '',
+      marcar_recibido_completado: doc.documento_responde ? doc.documento_responde.estado !== 'completado' : true,
+      contenido_html: doc.contenido_html || '',
       archivo: null
     });
     setIsModalOpen(true);
+    loadRecibidosParaRespuesta(doc.documento_responde || null);
+  };
+
+  const handleSelectRecibidoRespuesta = (recId) => {
+    const rec = recibidosDisponibles.find((r) => r.id === recId);
+    setFormData((prev) => ({
+      ...prev,
+      id_documento_respuesta: recId,
+      destinatario: !prev.destinatario && rec?.remitente ? rec.remitente : prev.destinatario,
+      asunto: !prev.asunto && rec?.asunto ? `Respuesta a: ${rec.asunto}` : prev.asunto,
+      marcar_recibido_completado: rec ? rec.estado !== 'completado' : prev.marcar_recibido_completado
+    }));
+  };
+
+  const handleOpenWordEditorFromForm = () => {
+    const rec = recibidosDisponibles.find((r) => r.id === formData.id_documento_respuesta) || null;
+    setEditorDoc({
+      id: editingId || null,
+      nro_oficio: editingId ? (formData.nro_oficio || editingId) : nextNumber,
+      gestion,
+      fecha: formData.fecha,
+      destinatario: formData.destinatario,
+      asunto: formData.asunto,
+      descripcion: formData.descripcion,
+      categoria: formData.categoria,
+      contenido_html: formData.contenido_html,
+      documento_responde: rec
+    });
+  };
+
+  const handleSaveEditorDraft = async (html) => {
+    if (!editorDoc) return false;
+    if (!editorDoc.id) {
+      setFormData((prev) => ({ ...prev, contenido_html: html }));
+      setEditorDoc((prev) => (prev ? { ...prev, contenido_html: html } : prev));
+      return true;
+    }
+    try {
+      setSavingDraft(true);
+      const updated = await updateExpedido(editorDoc.id, { contenido_html: html });
+      setExpedidos((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      if (editingId === updated.id) {
+        setFormData((prev) => ({ ...prev, contenido_html: html }));
+      }
+      setEditorDoc(updated);
+      return true;
+    } catch (err) {
+      alert('Error al guardar borrador: ' + err.message);
+      return false;
+    } finally {
+      setSavingDraft(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -121,7 +205,10 @@ const Expedidos = () => {
           descripcion: formData.descripcion,
           categoria: formData.categoria,
           fecha: formData.fecha,
-          estado: formData.estado
+          estado: formData.estado,
+          id_documento_respuesta: formData.id_documento_respuesta || null,
+          marcar_recibido_completado: Boolean(formData.id_documento_respuesta && formData.marcar_recibido_completado),
+          contenido_html: formData.contenido_html || undefined
         });
         setSuccessModalData({
           badge: `OFICIO Nº ${String(formData.nro_oficio || editingId).padStart(2, '0')} / ${gestion}`,
@@ -137,12 +224,20 @@ const Expedidos = () => {
         data.append('fecha', formData.fecha);
         data.append('estado', formData.estado);
         data.append('gestion', gestion);
+        if (formData.id_documento_respuesta) {
+          data.append('id_documento_respuesta', formData.id_documento_respuesta);
+          data.append('marcar_recibido_completado', String(Boolean(formData.marcar_recibido_completado)));
+        }
+        if (formData.contenido_html) {
+          data.append('contenido_html', formData.contenido_html);
+        }
         if (formData.archivo) {
           data.append('archivo', formData.archivo);
         }
-        await createExpedido(data);
+        const created = await createExpedido(data);
+        const folioReal = created?.nro_oficio || nextNumber;
         setSuccessModalData({
-          badge: `OFICIO Nº ${String(nextNumber).padStart(2, '0')} / ${gestion}`,
+          badge: `OFICIO Nº ${String(folioReal).padStart(2, '0')} / ${gestion}`,
           title: '¡Oficio Emitido y Registrado!',
           message: `El oficio oficial dirigido a "${formData.destinatario}" fue registrado con correlativo asignado y custodia digital.`
         });
@@ -212,6 +307,13 @@ const Expedidos = () => {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
             <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
             Archivado
+          </span>
+        );
+      case 'rechazado':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-red-800 border border-rose-300">
+            <span className="material-symbols-outlined text-[13px]">cancel</span>
+            Rechazado
           </span>
         );
       case 'pendiente':
@@ -402,6 +504,7 @@ const Expedidos = () => {
                   <option value="completado">Completado</option>
                   <option value="en_curso">En curso</option>
                   <option value="pendiente">Pendiente</option>
+                  <option value="rechazado">Rechazado</option>
                   <option value="archivado">Archivado</option>
                 </select>
                 <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">
@@ -443,7 +546,7 @@ const Expedidos = () => {
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`font-label-code text-xs font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
-                        doc.estado === 'pendiente'
+                        doc.estado === 'pendiente' || doc.estado === 'rechazado'
                           ? 'bg-red-50 text-[#c1121f] border-red-200'
                           : 'bg-slate-100 text-[#0b2545] border-slate-200'
                       }`}>
@@ -459,6 +562,14 @@ const Expedidos = () => {
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#0b2545] truncate">Para: {doc.destinatario}</div>
                     <div className="text-sm font-medium text-on-surface mt-0.5 leading-snug">{doc.asunto}</div>
+                    {doc.documento_responde && (
+                      <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-semibold max-w-full">
+                        <span className="material-symbols-outlined text-xs shrink-0">reply</span>
+                        <span className="truncate">
+                          Responde a Recibido #{String(doc.documento_responde.nro_recibido).padStart(2, '0')}/{doc.documento_responde.gestion || doc.gestion} ({doc.documento_responde.remitente})
+                        </span>
+                      </div>
+                    )}
                     {doc.descripcion && (
                       <div className="font-caption text-[11px] text-on-surface-variant mt-0.5 line-clamp-1">
                         {doc.descripcion}
@@ -470,6 +581,14 @@ const Expedidos = () => {
                     <div>{getStatusBadge(doc.estado)}</div>
 
                     <div className="inline-flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => setEditorDoc(doc)}
+                        className="p-1.5 rounded-md text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                        title="Redactar / Editar como Word oficial"
+                        type="button"
+                      >
+                        <span className="material-symbols-outlined text-base">edit_document</span>
+                      </button>
                       {doc.archivo_path ? (
                         <button
                           onClick={() => downloadFile(`/expedidos/${doc.id}/download`, doc.nombre_archivo || 'oficio.pdf')}
@@ -546,7 +665,7 @@ const Expedidos = () => {
                   >
                     <td className="py-3.5 px-space-md font-label-code text-label-code font-bold">
                       <span className={`px-2 py-0.5 rounded border ${
-                        doc.estado === 'pendiente'
+                        doc.estado === 'pendiente' || doc.estado === 'rechazado'
                           ? 'bg-red-50 text-[#c1121f] border-red-200'
                           : 'bg-slate-100 text-[#0b2545] border-slate-200'
                       }`}>
@@ -569,6 +688,14 @@ const Expedidos = () => {
                         <span className="font-semibold text-on-surface group-hover:text-[#0b2545] transition-colors">
                           {doc.asunto}
                         </span>
+                        {doc.documento_responde && (
+                          <span className="mt-1 inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-semibold">
+                            <span className="material-symbols-outlined text-xs">reply</span>
+                            <span>
+                              Responde a Recibido #{String(doc.documento_responde.nro_recibido).padStart(2, '0')}/{doc.documento_responde.gestion || doc.gestion} · {doc.documento_responde.remitente}
+                            </span>
+                          </span>
+                        )}
                         {doc.descripcion && (
                           <span className="font-caption text-caption text-on-surface-variant line-clamp-1">
                             {doc.descripcion}
@@ -599,6 +726,14 @@ const Expedidos = () => {
                     </td>
                     <td className="py-3.5 px-space-md text-center">
                       <div className="inline-flex items-center justify-center gap-1">
+                        <button
+                          onClick={() => setEditorDoc(doc)}
+                          className="p-1.5 rounded-md text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                          title="Redactar / Editar como Word oficial"
+                          type="button"
+                        >
+                          <span className="material-symbols-outlined text-base">edit_document</span>
+                        </button>
                         {doc.estado === 'completado' && (
                           <button
                             onClick={() => handleArchivar(doc)}
@@ -714,6 +849,14 @@ const Expedidos = () => {
               Pendiente
             </span>
             <span className="text-on-surface-variant font-caption text-caption">Aún se espera respuesta</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-red-800 border border-rose-300">
+              <span className="material-symbols-outlined text-xs">cancel</span>
+              Rechazado
+            </span>
+            <span className="text-on-surface-variant font-caption text-caption">Oficio devuelto o rechazado</span>
           </div>
         </div>
       </div>
@@ -834,6 +977,53 @@ const Expedidos = () => {
                   </div>
                 </div>
 
+                {/* Field: Respuesta a Documento Recibido */}
+                <div className="p-3.5 rounded-xl modal-glass-inner-card space-y-2.5">
+                  <div className="flex justify-between items-center">
+                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5" htmlFor="respuesta-recibido-select">
+                      <span className="material-symbols-outlined text-base text-blue-700">reply</span>
+                      <span>Responde a Documento Recibido</span>
+                    </label>
+                    <span className="text-[11px] text-slate-400 font-medium">Opcional</span>
+                  </div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-700">
+                      <span className="material-symbols-outlined text-lg">mark_email_read</span>
+                    </div>
+                    <select
+                      id="respuesta-recibido-select"
+                      className="modal-glass-input w-full pl-10 pr-8 py-2.5 rounded-xl text-sm font-medium text-slate-800 outline-none appearance-none cursor-pointer"
+                      value={formData.id_documento_respuesta}
+                      onChange={(e) => handleSelectRecibidoRespuesta(e.target.value)}
+                    >
+                      <option value="">— Ninguno (Oficio nuevo independiente) —</option>
+                      {recibidosDisponibles.map((rec) => {
+                        const nroRec = String(rec.nro_recibido || 'S/N').padStart(2, '0');
+                        const estadoLabel = rec.estado === 'pendiente' ? 'PENDIENTE' : rec.estado === 'en_curso' ? 'EN CURSO' : rec.estado?.toUpperCase() || '';
+                        return (
+                          <option key={rec.id} value={rec.id}>
+                            [{estadoLabel}] Rec. #{nroRec}/{rec.gestion || gestion} — {rec.remitente} — {rec.asunto}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                      <span className="material-symbols-outlined text-base">expand_more</span>
+                    </div>
+                  </div>
+                  {formData.id_documento_respuesta && (
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-0.5">
+                      <input
+                        type="checkbox"
+                        checked={formData.marcar_recibido_completado}
+                        onChange={(e) => setFormData({ ...formData, marcar_recibido_completado: e.target.checked })}
+                        className="accent-[#0b2545]"
+                      />
+                      <span>Al guardar como <b>Completado</b>, marcar el documento recibido como <b>Completado / Respondido</b></span>
+                    </label>
+                  )}
+                </div>
+
                 {/* Field: Asunto Principal */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" htmlFor="asunto-input">
@@ -889,8 +1079,28 @@ const Expedidos = () => {
                       Estado del Trámite <span className="text-[#c1121f]">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600">
-                        <span className="material-symbols-outlined text-lg">check_circle</span>
+                      <div className={`absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none ${
+                        formData.estado === 'rechazado'
+                          ? 'text-red-700'
+                          : formData.estado === 'pendiente'
+                          ? 'text-[#c1121f]'
+                          : formData.estado === 'en_curso'
+                          ? 'text-amber-600'
+                          : formData.estado === 'archivado'
+                          ? 'text-slate-500'
+                          : 'text-emerald-600'
+                      }`}>
+                        <span className="material-symbols-outlined text-lg">
+                          {formData.estado === 'rechazado'
+                            ? 'cancel'
+                            : formData.estado === 'pendiente'
+                            ? 'error'
+                            : formData.estado === 'en_curso'
+                            ? 'sync'
+                            : formData.estado === 'archivado'
+                            ? 'archive'
+                            : 'check_circle'}
+                        </span>
                       </div>
                       <select 
                         className="modal-glass-input w-full pl-10 pr-8 py-2.5 rounded-xl text-sm font-semibold text-slate-800 outline-none appearance-none cursor-pointer" 
@@ -901,6 +1111,7 @@ const Expedidos = () => {
                         <option value="completado">Completado (Listo para despacho)</option>
                         <option value="en_curso">En curso / Revisión preliminar</option>
                         <option value="pendiente">Pendiente de firma directiva</option>
+                        <option value="rechazado">Rechazado / Devuelto</option>
                         <option value="archivado">Archivado en resguardo</option>
                       </select>
                       <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
@@ -970,15 +1181,27 @@ const Expedidos = () => {
                 </div>
 
                 {/* Modal Footer */}
-                <footer className="pt-4 border-t border-slate-200 flex items-center justify-between gap-space-sm">
-                  <button 
-                    className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider transition cursor-pointer" 
-                    disabled={submitting}
-                    onClick={() => setIsModalOpen(false)}
-                    type="button"
-                  >
-                    Cancelar
-                  </button>
+                <footer className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-space-sm">
+                  <div className="flex items-center gap-2">
+                    <button 
+                      className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider transition cursor-pointer" 
+                      disabled={submitting}
+                      onClick={() => setIsModalOpen(false)}
+                      type="button"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleOpenWordEditorFromForm}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-blue-600/30 bg-blue-50 text-blue-800 hover:bg-blue-700 hover:text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
+                      title="Abrir en editor tipo Word con formato oficial"
+                    >
+                      <span className="material-symbols-outlined text-base">edit_document</span>
+                      <span>Word Editable</span>
+                    </button>
+                  </div>
                   <button 
                     className="group relative inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-gradient-to-r from-[#c1121f] to-[#9e0c18] hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 border border-white/20" 
                     disabled={submitting}
@@ -1001,6 +1224,15 @@ const Expedidos = () => {
           </div>
         </div>
       )}
+
+      {/* Editor Oficial Tipo Word */}
+      <EditorOficioModal
+        isOpen={!!editorDoc}
+        doc={editorDoc}
+        onClose={() => setEditorDoc(null)}
+        onSaveDraft={handleSaveEditorDraft}
+        savingDraft={savingDraft}
+      />
 
       {/* Modal de Éxito con Animación Lordicon */}
       <SuccessModal
